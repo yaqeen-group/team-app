@@ -47,6 +47,9 @@ const CSS = `<style id="cuicss">
 const st = () => { if (!document.getElementById('cuicss')) document.head.insertAdjacentHTML('beforeend', CSS); };
 const fmt = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
 let cu = { title: '', talking: {}, muted: {}, loud: false, micOff: false, camOff: true };
+const VOLS = [[20, '🔈 খুব কম'], [45, '🔉 কম'], [70, '🔉 মাঝারি'], [100, '🔊 স্বাভাবিক'], [160, '🔊 বেশি'], [250, '📢 লাউড']];
+let cuVol = (() => { try { const v = parseInt(localStorage.getItem('yg_call_vol'), 10); return v >= 0 && v <= 300 ? v : 70; } catch (e) { return 70; } })();
+const volLbl = () => (VOLS.find(x => x[0] === cuVol) || [0, cuVol + '%'])[1];
 
 function setBtn(id, cls, icon, label) {
   const b = document.getElementById(id); if (!b) return;
@@ -56,11 +59,11 @@ function setBtn(id, cls, icon, label) {
 function paintBtns() {
   setBtn('cmic', cu.micOff ? 'off' : '', cu.micOff ? I.micOff : I.mic, cu.micOff ? 'আনমিউট' : 'মিউট');
   setBtn('ccam', cu.camOff ? 'off' : '', cu.camOff ? I.camOff : I.cam, cu.camOff ? 'ক্যামেরা' : 'ক্যামেরা বন্ধ');
-  setBtn('cspk', cu.loud ? 'on' : '', cu.loud ? I.spk : I.spkLow, cu.loud ? 'লাউড' : 'স্পিকার');
+  setBtn('cspk', cuVol > 100 ? 'on' : '', cuVol >= 100 ? I.spk : I.spkLow, 'ভলিউম ' + cuVol + '%');
   const f = document.getElementById('cflip-w'); if (f) f.hidden = cu.camOff;
 }
 function applyVolume() {
-  Object.values(call.remotes).forEach(r => { try { r.user && r.user.audioTrack && r.user.audioTrack.setVolume(cu.loud ? 250 : 100); } catch (e) {} });
+  Object.values(call.remotes).forEach(r => { try { r.user && r.user.audioTrack && r.user.audioTrack.setVolume(cuVol); } catch (e) {} });
 }
 function minimize() { if (window.uxMinCall) return window.uxMinCall(); const ov = document.getElementById('callov'); if (ov) ov.style.display = 'none'; }
 
@@ -84,7 +87,17 @@ joinCall = async function (channel, kind, title) {
   paintBtns();
   document.getElementById('cend').onclick = () => leaveCall();
   document.getElementById('cmin').onclick = minimize;
-  document.getElementById('cspk').onclick = () => { cu.loud = !cu.loud; applyVolume(); paintBtns(); toast(cu.loud ? '🔊 লাউড মোড চালু' : '🔈 সাধারণ ভলিউম'); };
+  document.getElementById('cspk').onclick = () => {
+    const old = document.getElementById('cuvol'); if (old) { old.remove(); return; }
+    const p = document.createElement('div'); p.id = 'cuvol';
+    p.style.cssText = 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100000;background:rgba(15,23,42,.94);color:#fff;border-radius:18px;padding:14px 16px;width:min(320px,88vw);box-shadow:0 12px 30px rgba(0,0,0,.4)';
+    p.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>🔊 কলের ভলিউম</span><span id="cuvv">' + cuVol + '%</span></div><input type="range" id="cuvr" min="0" max="250" step="5" value="' + cuVol + '" style="width:100%;margin-top:10px;accent-color:#22C55E"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + VOLS.map(v => '<button data-v="' + v[0] + '" style="flex:1 0 28%;border-radius:10px;padding:6px 4px;font-size:11.5px;background:' + (v[0] === cuVol ? '#22C55E' : 'rgba(255,255,255,.12)') + ';color:#fff">' + v[1] + '</button>').join('') + '</div><div style="font-size:10.5px;opacity:.7;margin-top:8px">ফোনের ভলিউম বাটনেও কাজ না করলে এখান থেকে কমান/বাড়ান</div>';
+    document.body.appendChild(p);
+    const setV = v => { cuVol = Math.max(0, Math.min(250, v)); try { localStorage.setItem('yg_call_vol', cuVol); } catch (e) {} applyVolume(); paintBtns(); const vv = p.querySelector('#cuvv'); if (vv) vv.textContent = cuVol + '%'; p.querySelectorAll('[data-v]').forEach(b => b.style.background = +b.dataset.v === cuVol ? '#22C55E' : 'rgba(255,255,255,.12)'); };
+    p.querySelector('#cuvr').oninput = e => setV(+e.target.value);
+    p.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { setV(+b.dataset.v); p.querySelector('#cuvr').value = cuVol; });
+    setTimeout(() => { const h = ev => { if (!p.contains(ev.target) && ev.target.id !== 'cspk' && !ev.target.closest('#cspk')) { p.remove(); document.removeEventListener('pointerdown', h, true); } }; document.addEventListener('pointerdown', h, true); }, 50);
+  };
   document.getElementById('cmic').onclick = async () => { cu.micOff = !cu.micOff; paintBtns(); try { if (call.mic) await call.mic.setMuted(cu.micOff); } catch (e) {} toast(cu.micOff ? '🔇 আপনার মাইক বন্ধ' : '🎤 মাইক চালু'); };
   document.getElementById('ccam').onclick = async () => {
     if (!call.client || !call.start) return toast('সংযোগ হওয়ার পর চাপুন');
@@ -115,7 +128,7 @@ joinCall = async function (channel, kind, title) {
     client.on('user-published', async (user, type) => {
       await client.subscribe(user, type);
       call.remotes[user.uid] = call.remotes[user.uid] || { user };
-      if (type === 'audio') { user.audioTrack.play(); try { user.audioTrack.setVolume(cu.loud ? 250 : 100); } catch (e) {} delete cu.muted[user.uid]; }
+      if (type === 'audio') { user.audioTrack.play(); try { user.audioTrack.setVolume(cuVol); } catch (e) {} delete cu.muted[user.uid]; }
       drawCallGrid();
     });
     client.on('user-joined', user => { call.remotes[user.uid] = call.remotes[user.uid] || { user }; drawCallGrid(); });
@@ -176,7 +189,7 @@ drawCallGrid = function () {
 };
 
 const _leave = leaveCall;
-leaveCall = async function (silent) { const p = document.getElementById('uxcallpill'); if (p) p.hidden = true; return _leave(silent === true); };
+leaveCall = async function (silent) { const cv = document.getElementById('cuvol'); if (cv) cv.remove(); const p = document.getElementById('uxcallpill'); if (p) p.hidden = true; return _leave(silent === true); };
 }
 
 /* 🔔 Ringtone for incoming calls (phone-style double ring, loops until answered/declined) */

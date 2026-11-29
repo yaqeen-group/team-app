@@ -101,7 +101,7 @@ select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%
 .avl{position:relative;display:inline-flex;flex:0 0 auto;border-radius:50%;vertical-align:middle}
 .avl>.av{box-shadow:0 0 0 2.5px #fff,0 0 0 5px var(--lc)}
 .avb{position:absolute;right:-5px;bottom:-5px;line-height:1;font-style:normal;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
-.lv-silver{--lc:#A3ACB9}.lv-gold{--lc:#F5B301}.lv-platinum{--lc:#22C3D6}.lv-diamond{--lc:#3B82F6}.lv-heroic{--lc:#EF4444}
+.lv-master>.av{box-shadow:0 0 0 2.5px #0b0b0f,0 0 0 5px #d4af37!important}.lv-master>.avb{background:#0b0b0f!important;color:#F6D365!important}.lv-silver{--lc:#A3ACB9}.lv-gold{--lc:#F5B301}.lv-platinum{--lc:#22C3D6}.lv-diamond{--lc:#3B82F6}.lv-heroic{--lc:#EF4444}
 .lvln{display:block;margin-top:3px;font-size:12px;font-weight:600;color:#7C5A00}
 .lvbar{height:5px;background:#EEF2F7;border-radius:9px;margin-top:5px;overflow:hidden}.lvbar i{display:block;height:100%;background:linear-gradient(90deg,#F5B301,#EF4444);border-radius:9px}
 .na-card{text-align:center;padding:26px 18px}.na-card .bigic{margin:0 auto 10px}
@@ -783,10 +783,11 @@ const isMgr = () => state.profile && ['admin', 'manager'].includes(state.profile
 const COLORS = ['#1E6FE0', '#C2410C', '#1D4ED8', '#7C3AED', '#0B2A6F', '#B45309', '#0E7490', '#9D174D'];
 const colorFor = id => COLORS[[...String(id || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const photoOf = id => (id && state.profile && id === state.profile.id && state.profile.avatar_url) || (ui.people[id] && ui.people[id].avatar_url) || null;
-const LV = { bronze: ['🥉', 'ব্রোঞ্জ', 0], silver: ['🥈', 'সিলভার', 5], gold: ['🥇', 'গোল্ড', 15], platinum: ['💠', 'প্লাটিনাম', 30], diamond: ['💎', 'ডায়মন্ড', 50], heroic: ['🔥', 'হিরোইক', 80] };
+const LV = { master: ['👑', 'মাস্টার', 0], bronze: ['🥉', 'ব্রোঞ্জ', 0], silver: ['🥈', 'সিলভার', 5], gold: ['🥇', 'গোল্ড', 15], platinum: ['💠', 'প্লাটিনাম', 30], diamond: ['💎', 'ডায়মন্ড', 50], heroic: ['🔥', 'হিরোইক', 80] };
 const LV_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'heroic'];
 function lvLine(id) {
   const L = ui.levels && ui.levels[id]; if (!L) return '';
+  if (L.level === 'master') return '<small class="lvln">👑 মাস্টার · Yaqeen Group পরিচালনা</small>';
   const k = L.level || 'bronze', i = LV_ORDER.indexOf(k), nx = LV_ORDER[i + 1];
   const pct = nx ? Math.min(100, Math.round((L.points - LV[k][2]) / (LV[nx][2] - LV[k][2]) * 100)) : 100;
   return `<small class="lvln">${LV[k][0]} ${LV[k][1]} · ${L.points} পয়েন্ট · ${L.awards}টা অ্যাওয়ার্ড${nx ? ` · ${LV[nx][1]} হতে আর ${LV[nx][2] - L.points}` : ' · সর্বোচ্চ লেভেল!'}</small><div class="lvbar"><i style="width:${pct}%"></i></div>`;
@@ -803,7 +804,7 @@ const todayDhaka = () => new Date(Date.now() + 6 * 3600 * 1000).toISOString().sl
 async function loadPeople() {
   const { data } = await sb.from('profiles').select('id,full_name,designation,company_id,department_id,role,status,last_seen,phone,email,avatar_url,work_mode,observer,daily_report,shifts,att_start').eq('status', 'active');
   ui.people = {}; (data || []).forEach(p => ui.people[p.id] = p);
-  try { const { data: lv } = await sb.rpc('yg_levels'); ui.levels = {}; (lv || []).forEach(l => ui.levels[l.user_id] = l); } catch (e) { ui.levels = ui.levels || {}; }
+  try { const { data: lv } = await sb.rpc('yg_levels'); ui.levels = {}; (lv || []).forEach(l => ui.levels[l.user_id] = l); } catch (e) { ui.levels = ui.levels || {}; } try { Object.values(ui.people || {}).forEach(p => { if (p.observer) ui.levels[p.id] = Object.assign({}, ui.levels[p.id] || {}, { level: 'master' }); }); if (state.profile && state.profile.observer) ui.levels[state.profile.id] = Object.assign({}, ui.levels[state.profile.id] || {}, { level: 'master' }); } catch (e) {}
 }
 
 function cleanupChannels() { ui.channels.forEach(c => sb.removeChannel(c)); ui.channels = []; }
@@ -1321,8 +1322,8 @@ async function uploadFile(room, file, kind) {
 const AGORA_SDK = 'https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.24.5/AgoraRTC_N-production.js';
 const call = { client: null, mic: null, cam: null, timer: null, start: 0, kind: 'audio', remotes: {} };
 const uidFor = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 2000000000) + 1; };
-const nameForUid = uid => { const p = Object.values(ui.people).find(x => uidFor(x.id) === uid); return p ? p.full_name : 'Member'; };
-const idForUid = uid => { const p = Object.values(ui.people).find(x => uidFor(x.id) === uid); return p ? p.id : String(uid); };
+const nameForUid = uid => { const p = Object.values(window.ygAllPeople || ui.people).find(x => uidFor(x.id) === uid) || (state.profile && uidFor(state.profile.id) === uid ? state.profile : null); return p ? p.full_name : 'Member'; };
+const idForUid = uid => { const p = Object.values(window.ygAllPeople || ui.people).find(x => uidFor(x.id) === uid); return p ? p.id : String(uid); };
 function loadAgora() {
   if (window.AgoraRTC) return Promise.resolve();
   return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = AGORA_SDK; sc.onload = res; sc.onerror = () => rej(new Error('Failed to fetch')); document.head.appendChild(sc); });
@@ -2973,7 +2974,7 @@ const isObserver = () => !!(state.profile && state.profile.observer);
 const _lpObs = loadPeople;
 loadPeople = async function () {
   await _lpObs();
-  const real = ui.people, hid = new Set(Object.values(real).filter(p => p.observer).map(p => p.id));
+  const real = ui.people, hid = new Set(Object.values(real).filter(p => p.observer).map(p => p.id)); window.ygAllPeople = real;
   if (!hid.size) return;
   ui.people = new Proxy(real, { ownKeys: t => Reflect.ownKeys(t).filter(k => !hid.has(k)), getOwnPropertyDescriptor: (t, k) => hid.has(k) ? undefined : Reflect.getOwnPropertyDescriptor(t, k) });
 };
@@ -3221,10 +3222,10 @@ window.viewPerfTeam = viewPerfTeam;
 <script src="crmstaff.js?v=1"></script>
 <script src="look.js?v=3"></script>
 <script src="fb.js?v=1"></script>
-<script src="team.js?v=3"></script>
+<script src="team.js?v=4"></script>
 <script src="goals.js?v=4"></script>
 <script src="gpt.js?v=2"></script>
-<script src="callui.js?v=3"></script>
+<script src="callui.js?v=4"></script>
 <script src="sounds.js?v=1"></script>
 <script src="issues.js?v=4"></script>
 <script src="postcheck.js?v=5"></script>
@@ -3234,5 +3235,6 @@ window.viewPerfTeam = viewPerfTeam;
 <script src="menu2.js?v=6"></script>
 <script src="taskedit.js?v=1"></script>
 <script src="discfix.js?v=1"></script>
+<script src="weekscore.js?v=1"></script>
 </body>
 </html>
