@@ -22,7 +22,7 @@ new MutationObserver(async () => {
   const sp = document.querySelector('#ygsp .sp');
   if (!sp || busy || document.getElementById('xwscore')) return;
   busy = true;
-  try { const h = await scoreHtml(); const sp2 = document.querySelector('#ygsp .sp'); if (h && sp2 && !document.getElementById('xwscore')) { const lb = sp2.querySelector('.sp-lb'); (lb || sp2.lastElementChild).insertAdjacentHTML('afterend', h); } } catch (e) {}
+  try { const h = await scoreHtml(); const sp2 = document.querySelector('#ygsp .sp'); if (h && sp2 && !document.getElementById('xwscore')) { const lb = sp2.querySelector('.sp-lb'); (lb || sp2.lastElementChild).insertAdjacentHTML('afterend', h); } document.querySelectorAll('#ygsp .sp *').forEach(e => { if (e.children.length === 0 && /সময়মতো শেষ হয়েছে তা দিয়ে|Ranking is by how many tasks/.test(e.textContent)) e.textContent = 'র‍্যাংকিং হয় পুরো সপ্তাহের মোট স্কোর দিয়ে (ওপরের টেবিল)। মোট ' + MIN + '-এর কম হলে কেউ সেরা হন না। প্রতি শনিবার সকালে ঘোষণা হয়।'; }); } catch (e) {}
   busy = false;
 }).observe(document.body, { childList: true, subtree: true });
 window.ygWeekScoreHtml = scoreHtml;
