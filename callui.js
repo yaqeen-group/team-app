@@ -48,7 +48,7 @@ const st = () => { if (!document.getElementById('cuicss')) document.head.insertA
 const fmt = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
 let cu = { title: '', talking: {}, muted: {}, loud: false, micOff: false, camOff: true };
 const VOLS = [[20, '🔈 খুব কম'], [45, '🔉 কম'], [70, '🔉 মাঝারি'], [100, '🔊 স্বাভাবিক'], [160, '🔊 বেশি'], [250, '📢 লাউড']];
-let cuVol = (() => { try { const v = parseInt(localStorage.getItem('yg_call_vol'), 10); return v >= 0 && v <= 300 ? v : 70; } catch (e) { return 70; } })();
+let cuVol = (() => { try { const v = parseInt(localStorage.getItem('yg_call_vol'), 10); return v >= 0 && v <= 300 ? v : 100; } catch (e) { return 100; } })();
 const volLbl = () => (VOLS.find(x => x[0] === cuVol) || [0, cuVol + '%'])[1];
 
 function setBtn(id, cls, icon, label) {
@@ -91,7 +91,7 @@ joinCall = async function (channel, kind, title) {
     const old = document.getElementById('cuvol'); if (old) { old.remove(); return; }
     const p = document.createElement('div'); p.id = 'cuvol';
     p.style.cssText = 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100000;background:rgba(15,23,42,.94);color:#fff;border-radius:18px;padding:14px 16px;width:min(320px,88vw);box-shadow:0 12px 30px rgba(0,0,0,.4)';
-    p.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>🔊 কলের ভলিউম</span><span id="cuvv">' + cuVol + '%</span></div><input type="range" id="cuvr" min="0" max="250" step="5" value="' + cuVol + '" style="width:100%;margin-top:10px;accent-color:#22C55E"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + VOLS.map(v => '<button data-v="' + v[0] + '" style="flex:1 0 28%;border-radius:10px;padding:6px 4px;font-size:11.5px;background:' + (v[0] === cuVol ? '#22C55E' : 'rgba(255,255,255,.12)') + ';color:#fff">' + v[1] + '</button>').join('') + '</div><div style="font-size:10.5px;opacity:.7;margin-top:8px">ফোনের ভলিউম বাটনেও কাজ না করলে এখান থেকে কমান/বাড়ান</div>';
+    p.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>🔊 কলের ভলিউম</span><span id="cuvv">' + cuVol + '%</span></div><input type="range" id="cuvr" min="0" max="250" step="5" value="' + cuVol + '" style="width:100%;margin-top:10px;accent-color:#22C55E"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + VOLS.map(v => '<button data-v="' + v[0] + '" style="flex:1 0 28%;border-radius:10px;padding:6px 4px;font-size:11.5px;background:' + (v[0] === cuVol ? '#22C55E' : 'rgba(255,255,255,.12)') + ';color:#fff">' + v[1] + '</button>').join('') + '</div><div style="font-size:10.5px;opacity:.7;margin-top:8px">সাধারণত ফোনের ভলিউম বাটন দিয়েই কমান/বাড়ান। কথা দুইবার শোনা গেলে (ইকো) এখানে ‘স্বাভাবিক’ রাখুন।</div>';
     document.body.appendChild(p);
     const setV = v => { cuVol = Math.max(0, Math.min(250, v)); try { localStorage.setItem('yg_call_vol', cuVol); } catch (e) {} applyVolume(); paintBtns(); const vv = p.querySelector('#cuvv'); if (vv) vv.textContent = cuVol + '%'; p.querySelectorAll('[data-v]').forEach(b => b.style.background = +b.dataset.v === cuVol ? '#22C55E' : 'rgba(255,255,255,.12)'); };
     p.querySelector('#cuvr').oninput = e => setV(+e.target.value);
@@ -128,7 +128,7 @@ joinCall = async function (channel, kind, title) {
     client.on('user-published', async (user, type) => {
       await client.subscribe(user, type);
       call.remotes[user.uid] = call.remotes[user.uid] || { user };
-      if (type === 'audio') { user.audioTrack.play(); try { user.audioTrack.setVolume(cuVol); } catch (e) {} delete cu.muted[user.uid]; }
+      if (type === 'audio') { user.audioTrack.play(); try { if (cuVol !== 100) user.audioTrack.setVolume(cuVol); } catch (e) {} delete cu.muted[user.uid]; }
       drawCallGrid();
     });
     client.on('user-joined', user => { call.remotes[user.uid] = call.remotes[user.uid] || { user }; drawCallGrid(); });
@@ -144,7 +144,7 @@ joinCall = async function (channel, kind, title) {
     const tk = await getCallToken(channel);
     client.on('token-privilege-will-expire', async () => { try { const r = await getCallToken(channel); await client.renewToken(r.token); } catch (e) {} });
     await client.join(tk.appId, channel, tk.token, tk.uid);
-    call.mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true });
+    call.mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: false, encoderConfig: 'speech_standard' });
     if (cu.micOff) await call.mic.setMuted(true);
     const tracks = [call.mic];
     if (kind === 'video') { call.cam = await AgoraRTC.createCameraVideoTrack({ encoderConfig: '480p_1' }); tracks.push(call.cam); call.cam.play('clocal'); }

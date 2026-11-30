@@ -1376,7 +1376,7 @@ async function joinCall(channel, kind, title) {
     const tk = await getCallToken(channel);
     client.on('token-privilege-will-expire', async () => { try { const r = await getCallToken(channel); await client.renewToken(r.token); } catch (e) {} });
     await client.join(tk.appId, channel, tk.token, tk.uid);
-    call.mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true });
+    call.mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: false, encoderConfig: 'speech_standard' });
     const tracks = [call.mic];
     if (kind === 'video') { call.cam = await AgoraRTC.createCameraVideoTrack({ encoderConfig: '480p_1' }); tracks.push(call.cam); call.cam.play('clocal'); }
     await client.publish(tracks);
@@ -3225,7 +3225,7 @@ window.viewPerfTeam = viewPerfTeam;
 <script src="team.js?v=4"></script>
 <script src="goals.js?v=4"></script>
 <script src="gpt.js?v=2"></script>
-<script src="callui.js?v=4"></script>
+<script src="callui.js?v=5"></script>
 <script src="sounds.js?v=1"></script>
 <script src="issues.js?v=4"></script>
 <script src="postcheck.js?v=5"></script>
