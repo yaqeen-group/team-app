@@ -48,6 +48,7 @@ const st = () => { if (!document.getElementById('cuicss')) document.head.insertA
 const fmt = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
 let cu = { title: '', talking: {}, muted: {}, loud: false, micOff: false, camOff: true };
 const VOLS = [[20, '🔈 খুব কম'], [45, '🔉 কম'], [70, '🔉 মাঝারি'], [100, '🔊 স্বাভাবিক'], [160, '🔊 বেশি'], [250, '📢 লাউড']];
+try { if (!localStorage.getItem('yg_call_vol_v2')) { localStorage.removeItem('yg_call_vol'); localStorage.setItem('yg_call_vol_v2', '1'); } } catch (e) {}
 let cuVol = (() => { try { const v = parseInt(localStorage.getItem('yg_call_vol'), 10); return v >= 0 && v <= 300 ? v : 100; } catch (e) { return 100; } })();
 const volLbl = () => (VOLS.find(x => x[0] === cuVol) || [0, cuVol + '%'])[1];
 
@@ -72,6 +73,7 @@ joinCall = async function (channel, kind, title) {
   closeIncoming(); st();
   call.kind = kind; call.remotes = {};
   cu = { title: title || 'Call', talking: {}, muted: {}, loud: false, micOff: false, camOff: kind !== 'video' };
+  try { const { data: mm } = await sb.from('messages').select('conversation_id').eq('id', channel).maybeSingle(); const cv = mm && (ui.convs || []).find(x => x.id === mm.conversation_id); if (!cv || cv.type !== 'direct') { cu.micOff = true; cu.grp = true; } } catch (e) {}
   const ov = document.createElement('div'); ov.className = 'callov'; ov.id = 'callov';
   ov.innerHTML = `<div class="cu-top"><button class="cu-ib" id="cmin" title="ছোট করুন">${I.min}</button><span class="cu-cnt" id="ccnt">${kind === 'video' ? '🎥 ভিডিও কল' : '📞 অডিও কল'}</span><span style="width:42px"></span><span id="uxmin" style="display:none"></span></div>
     <div class="cgrid" id="cgrid"></div>
@@ -146,6 +148,7 @@ joinCall = async function (channel, kind, title) {
     await client.join(tk.appId, channel, tk.token, tk.uid);
     call.mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: false, encoderConfig: 'speech_standard' });
     if (cu.micOff) await call.mic.setMuted(true);
+    if (cu.grp) setTimeout(() => toast('🔇 মাইক বন্ধ রেখে যোগ দিয়েছেন — কথা বলার সময় 🎤 চাপুন, শেষে আবার বন্ধ করুন। এতে কথা দুইবার শোনা যায় না।'), 1200);
     const tracks = [call.mic];
     if (kind === 'video') { call.cam = await AgoraRTC.createCameraVideoTrack({ encoderConfig: '480p_1' }); tracks.push(call.cam); call.cam.play('clocal'); }
     await client.publish(tracks);
