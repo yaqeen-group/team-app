@@ -203,7 +203,7 @@ viewHome = async function () {
 const AD = {
   biz: ['Business & Performance', I('target', '#E11D48', '#FB7185', 'transparent', 'pulse'), [
     ['x-cs', 'CRM', 'handshake', '#2563EB', '#60A5FA', 'wave'], ['x-tg', 'Target', 'flag-banner', '#E11D48', '#FB7185', 'wave'], ['x-pf', 'Performance', 'trend-up', '#16A34A', '#4ADE80', 'grow'], ['x-df', 'Daily Report', 'notebook', '#059669', '#34D399', 'float'],
-    ['@rdash', 'Report Dashboard', 'presentation-chart', '#0EA5E9', '#7DD3FC', 'grow'], ['x-wk', 'Weekly Review', 'chart-pie-slice', '#F59E0B', '#FCD34D', 'spin'], ['@pchk', 'Post Check', 'seal-check', '#7C3AED', '#C4B5FD', 'pulse'], ['x-sop', 'SOP Checklist', 'list-magnifying-glass', '#0F766E', '#5EEAD4', 'float']]],
+    ['@rdash', 'Report Dashboard', 'presentation-chart', '#0EA5E9', '#7DD3FC', 'grow'], ['x-wk', 'Weekly Review', 'chart-pie-slice', '#F59E0B', '#FCD34D', 'spin'], ['@pchk', 'Post Check', 'seal-check', '#7C3AED', '#C4B5FD', 'pulse'], ['@proof', 'Proof Check', 'magnifying-glass', '#B91C1C', '#FCA5A5', 'pulse'], ['x-sop', 'SOP Checklist', 'list-magnifying-glass', '#0F766E', '#5EEAD4', 'float']]],
   att: ['Attendance & Discipline', I('users-three', '#7C3AED', '#A78BFA', 'transparent', 'float'), [
     ['x-att', 'Attendance', 'fingerprint', '#16A34A', '#4ADE80', 'pulse'], ['x-mt', 'Meeting Att.', 'microphone', '#2563EB', '#60A5FA', 'wave'], ['x-lv', 'Leave', 'airplane-tilt', '#8B5CF6', '#C4B5FD', 'float'], ['x-dc', 'Discipline', 'shield-check', '#F59E0B', '#FCD34D', 'pulse'],
     ['x-sal', 'Salah Report', 'moon-stars', '#16A34A', '#86EFAC', 'wave'], ['x-stuck', 'Stuck Tasks', 'warning-octagon', '#DC2626', '#F87171', 'pulse'], ['x-tr', 'Task Report', 'list-checks', '#2563EB', '#93C5FD', 'float'], ['x-off', 'Office Location', 'map-pin', '#E11D48', '#FB7185', 'float']]],
@@ -212,9 +212,9 @@ const AD = {
     ['x-aw', 'Awards', 'trophy', '#F59E0B', '#FCD34D', 'wave'], ['x-nt', 'Notices', 'megaphone-simple', '#F97316', '#FDBA74', 'wave'], ['x-rp', 'Reports', 'file-text', '#7C3AED', '#A78BFA', 'float'], ['@appeal', 'Appeal', 'scales', '#2563EB', '#93C5FD', 'wave'],
     ['@sc', 'Show-cause', 'note-pencil', '#B91C1C', '#F87171', 'float'], ['@issues', 'Issue Desk', 'wrench', '#475569', '#94A3B8', 'wave']]]
 };
-const SPECIAL = { '@rdash': () => window.ygReportDash && ygReportDash(), '@pchk': () => window.ygPostReport && ygPostReport(), '@appeal': () => window.viewAppeals && viewAppeals(), '@sc': () => handleDeepLink(new URL('./?sc=1', location.href).href), '@issues': () => window.issueDashboard && issueDashboard() };
+const SPECIAL = { '@proof': () => window.ygProofCheck && ygProofCheck(), '@rdash': () => window.ygReportDash && ygReportDash(), '@pchk': () => window.ygPostReport && ygPostReport(), '@appeal': () => window.viewAppeals && viewAppeals(), '@sc': () => handleDeepLink(new URL('./?sc=1', location.href).href), '@issues': () => window.issueDashboard && issueDashboard() };
 let xTab = 'dash';
-const SPI = { '@rdash': ['📊', '#CCFBF1', '#5EEAD4'], '@pchk': ['✨', '#EDE9FE', '#C4B5FD'], '@appeal': ['⚖️', '#E0E7FF', '#A5B4FC'], '@sc': ['📜', '#FEE2E2', '#FCA5A5'], '@issues': ['🧰', '#FFE4E6', '#FDA4AF'] };
+const SPI = { '@proof': ['🔍', '#FEE2E2', '#FCA5A5'], '@rdash': ['📊', '#CCFBF1', '#5EEAD4'], '@pchk': ['✨', '#EDE9FE', '#C4B5FD'], '@appeal': ['⚖️', '#E0E7FF', '#A5B4FC'], '@sc': ['📜', '#FEE2E2', '#FCA5A5'], '@issues': ['🧰', '#FFE4E6', '#FDA4AF'] };
 const closedSet = () => { try { return new Set(JSON.parse(localStorage.getItem('yg_adm_closed') || '[]')); } catch (e) { return new Set(); } };
 const _vaX = viewAdmin;
 let xHold = null, xHoldAt = 0, xCnt = { a2: '', a3: '' };

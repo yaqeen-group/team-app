@@ -1,0 +1,75 @@
+/* 🔍 Proof check (admin): ⚠️ auto-flagged suspicious links + 3 random links per member per day to open and verify */
+{
+const boss = () => (typeof isMgr === 'function' && isMgr()) || !!(state.profile && state.profile.observer);
+const bn = n => Number(n).toLocaleString('bn-BD');
+const addDay = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const when = t => { try { return new Date(t).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+const CSS = '<style id="pfcss">.pf-c{background:#fff;border-radius:14px;padding:11px 12px;margin-top:8px;box-shadow:0 4px 14px rgba(11,42,111,.07)}.pf-c b{color:#0B2A6F}.pf-r{font-size:12.5px;color:#B91C1C;font-weight:700;margin-top:4px}.pf-l{display:block;margin-top:6px;font-size:12.5px;color:#1D4ED8;word-break:break-all}.pf-a{display:flex;gap:6px;margin-top:8px}.pf-a button{flex:1;border-radius:10px;padding:8px 6px;font-size:12.5px;font-weight:700}.pf-ok{background:#F0FDF4;color:#166534}.pf-no{background:#FEF2F2;color:#B91C1C}.pf-done{font-size:12px;font-weight:700;margin-top:6px}.pf-m{font-size:11.5px;color:#64748b;margin-top:2px}</style>';
+let pfDay = null;
+
+async function mark(kind, row, verdict, el) {
+  const uid = row.uid, nm = (ui.people[uid] || {}).full_name || 'সদস্য';
+  if (verdict === 'fake' && !confirm(nm + '-এর এই প্রুফ ভুয়া ধরা হবে আর −৫ পয়েন্ট কাটা হবে। নিশ্চিত?')) return;
+  el.querySelectorAll('button').forEach(b => b.disabled = true);
+  let e;
+  if (kind === 'flag') ({ error: e } = await sb.from('yg_proof_flags').update({ resolved: true, verdict, resolved_by: state.profile.id, resolved_at: new Date().toISOString() }).eq('id', row.fid));
+  else ({ error: e } = await sb.from('yg_proof_reviews').upsert({ item_id: row.iid, user_id: uid, day: row.day, verdict, reviewed_by: state.profile.id, reviewed_at: new Date().toISOString() }, { onConflict: 'item_id' }));
+  if (e) { el.querySelectorAll('button').forEach(b => b.disabled = false); return toast(friendlyError(e)); }
+  if (verdict === 'fake') {
+    const { error: e2 } = await sb.rpc('yg_disc_manual', { p_uid: uid, p_pts: -5, p_reason: 'ভুয়া/ভুল প্রুফ লিংক — "' + String(row.label || '').slice(0, 60) + '"' });
+    if (e2) toast('মার্ক হয়েছে, কিন্তু পয়েন্ট কাটা যায়নি: ' + friendlyError(e2)); else toast('❌ ভুয়া মার্ক হয়েছে, −৫ কাটা হয়েছে');
+  } else toast('✅ ঠিক আছে মার্ক হয়েছে');
+  el.querySelector('.pf-a').outerHTML = '<div class="pf-done" style="color:' + (verdict === 'ok' ? '#166534' : '#B91C1C') + '">' + (verdict === 'ok' ? '✅ ঠিক আছে' : '❌ ভুয়া (−৫)') + '</div>';
+}
+const card = (kind, r) => '<div class="pf-c" data-k="' + kind + '" data-id="' + (r.fid || r.iid) + '"><b>' + esc((ui.people[r.uid] || {}).full_name || 'সদস্য') + '</b><div class="pf-m">' + esc(r.task || '') + '</div><div style="font-size:13px;margin-top:3px">' + esc(r.label || '') + '</div>'
+  + (r.reason ? '<div class="pf-r">⚠️ ' + esc(r.reason) + '</div>' : '') + '<a class="pf-l" href="' + esc(r.link) + '" target="_blank" rel="noopener">🔗 ' + esc(r.link) + '</a><div class="pf-m">জমা: ' + when(r.at) + '</div>'
+  + (r.verdict ? '<div class="pf-done" style="color:' + (r.verdict === 'ok' ? '#166534' : '#B91C1C') + '">' + (r.verdict === 'ok' ? '✅ ঠিক আছে' : '❌ ভুয়া') + '</div>' : '<div class="pf-a"><button class="pf-ok">✅ ঠিক আছে</button><button class="pf-no">❌ ভুয়া (−৫)</button></div>') + '</div>';
+
+async function view(day) {
+  if (!boss()) return;
+  cleanupChannels(); await loadPeople();
+  if (!document.getElementById('pfcss')) document.head.insertAdjacentHTML('beforeend', CSS);
+  pfDay = day || pfDay || addDay(todayDhaka(), -1);
+  $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>🔍 প্রুফ চেক</h1></div><div class="pad" style="padding-top:6px"><div class="mut" style="font-size:12.5px;line-height:1.55">লিংক খুলে দেখুন পোস্টটা সত্যিই আছে কিনা। ভুয়া হলে ❌ চাপলে −৫ কাটবে আর রেকর্ড থাকবে।</div><div id="pfb"><div class="cen"><div class="spin dark"></div></div></div></div>';
+  document.getElementById('bk').onclick = () => go('admin');
+  const from = pfDay + 'T00:00:00+06:00', to = addDay(pfDay, 1) + 'T00:00:00+06:00';
+  const [{ data: fl }, { data: its }] = await Promise.all([
+    sb.from('yg_proof_flags').select('*').eq('resolved', false).order('created_at', { ascending: false }).limit(100),
+    sb.from('yg_task_items').select('id,label,link,done_at,task_id').eq('done', true).not('link', 'is', null).gte('done_at', from).lt('done_at', to).limit(1000)
+  ]);
+  const tids = [...new Set([...(fl || []).map(f => f.task_id), ...(its || []).map(i => i.task_id)].filter(Boolean))];
+  const { data: tk } = tids.length ? await sb.from('tasks').select('id,title,assigned_to').in('id', tids) : { data: [] };
+  const T = {}; (tk || []).forEach(t => T[t.id] = t);
+  const fItems = (fl || []).length ? (await sb.from('yg_task_items').select('id,label').in('id', fl.map(f => f.item_id))).data || [] : [];
+  const FL = {}; fItems.forEach(i => FL[i.id] = i.label);
+  const ids = (its || []).map(i => i.id);
+  const { data: rv } = ids.length ? await sb.from('yg_proof_reviews').select('item_id,verdict').in('item_id', ids) : { data: [] };
+  const RV = {}; (rv || []).forEach(r => RV[r.item_id] = r.verdict);
+  const by = {}; (its || []).forEach(i => { const t = T[i.task_id]; if (!t || !t.assigned_to) return; (by[t.assigned_to] = by[t.assigned_to] || []).push({ iid: i.id, uid: t.assigned_to, task: t.title, label: i.label, link: i.link, at: i.done_at, day: pfDay, verdict: RV[i.id] }); });
+  const pick = Object.keys(by).flatMap(u => by[u].sort((a, b) => hash(a.iid + pfDay) - hash(b.iid + pfDay)).slice(0, 3));
+  const flags = (fl || []).map(f => ({ fid: f.id, uid: f.user_id, task: (T[f.task_id] || {}).title, label: FL[f.item_id], link: f.link, at: f.created_at, reason: f.reason }));
+  const box = document.getElementById('pfb'); if (!box) return;
+  box.innerHTML = '<div class="sec">⚠️ সন্দেহজনক (সিস্টেম নিজে ধরেছে) — ' + bn(flags.length) + '</div>' + (flags.map(f => card('flag', f)).join('') || '<div class="empty">কোনো সন্দেহজনক প্রুফ নেই 👍</div>')
+    + '<div class="sec" style="margin-top:16px">🎲 দৈবচয়ন চেক — প্রতি জনের ৩টা লিংক</div><div class="rd-nav" style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="btn ghost" id="pfp" style="margin:0;width:auto;padding:8px 12px">‹</button><input class="in" type="date" id="pfd" value="' + pfDay + '" style="margin:0;flex:1"><button class="btn ghost" id="pfn" style="margin:0;width:auto;padding:8px 12px">›</button></div>'
+    + '<div class="mut" style="font-size:12px;margin-top:4px">এই দিনে মোট ' + bn((its || []).length) + 'টা লিংক জমা হয়েছে</div>'
+    + (pick.map(r => card('rnd', r)).join('') || '<div class="empty">এই দিনে কোনো লিংক জমা হয়নি</div>');
+  document.getElementById('pfp').onclick = () => view(addDay(pfDay, -1));
+  document.getElementById('pfn').onclick = () => { if (pfDay < todayDhaka()) view(addDay(pfDay, 1)); };
+  document.getElementById('pfd').onchange = e => e.target.value && view(e.target.value);
+  const all = { flag: flags, rnd: pick };
+  box.querySelectorAll('.pf-c').forEach(el => {
+    const row = all[el.dataset.k].find(r => (r.fid || r.iid) === el.dataset.id); if (!row) return;
+    const ok = el.querySelector('.pf-ok'), no = el.querySelector('.pf-no');
+    if (ok) ok.onclick = () => mark(el.dataset.k, row, 'ok', el);
+    if (no) no.onclick = () => mark(el.dataset.k, row, 'fake', el);
+  });
+}
+window.ygProofCheck = view;
+
+const _hdl = handleDeepLink;
+handleDeepLink = function (href) {
+  try { const u = new URL(href || location.href, location.href); if (u.searchParams.get('pf')) { if (location.search) history.replaceState(null, '', location.pathname); if (boss()) return view(); } } catch (e) {}
+  return _hdl.apply(this, arguments);
+};
+}
