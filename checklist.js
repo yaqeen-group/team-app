@@ -4,6 +4,16 @@ const CK_CSS = '<style id="ckcss">.ck{margin-top:14px;border:1px solid #e3e8ef;b
 const ckTime = ts => new Date(ts).toLocaleTimeString('bn-BD', { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: '2-digit' });
 const ckN = n => Number(n).toLocaleString('bn-BD');
 let ckTimer = null;
+async function ckShrink(file) {
+  const u = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', 0.78));
+  } catch (e) { return file; } finally { URL.revokeObjectURL(u); }
+}
 
 async function ckRender(taskId, t) {
   const { data: items, error } = await sb.from('yg_task_items').select('*').eq('task_id', taskId).order('pos');
@@ -17,16 +27,17 @@ async function ckRender(taskId, t) {
     + items.map(i => {
       const late = !i.done && i.due_at && Date.parse(i.due_at) < now;
       const meta = (i.due_at ? '⏰ ' + ckTime(i.due_at) + (late ? ' — সময় পার হয়ে গেছে' : '') : '')
-        + (i.done ? (i.due_at ? ' · ' : '') + '✅ ' + ckTime(i.done_at) + (i.link ? ' · <a href="' + esc(i.link) + '" target="_blank" rel="noopener" data-lnk="1">লিংক দেখুন ↗</a>' : '') : '');
+        + (i.done ? (i.due_at ? ' · ' : '') + '✅ ' + ckTime(i.done_at) + (i.link ? (/^proof:/.test(i.link) ? ' · <a href="#" data-pf="' + esc(i.link.slice(6)) + '" data-lnk="1">ছবি দেখুন ↗</a>' : ' · <a href="' + esc(i.link) + '" target="_blank" rel="noopener" data-lnk="1">লিংক দেখুন ↗</a>') : '') : '');
       return '<button class="ck-i' + (i.done ? ' on' : '') + (late ? ' late' : '') + '" data-ck="' + i.id + '"' + (can ? '' : ' disabled') + '><span class="ck-b">' + (i.done ? '✓' : '') + '</span><span class="ck-t"><b>' + esc(i.label) + '</b>' + (meta ? '<span class="ck-m">' + meta + '</span>' : '') + '</span></button>';
     }).join('')
-    + (can && d < n ? '<div class="mut" style="font-size:11.5px;padding:8px 12px;border-top:1px solid #eef1f5">' + (items.some(i => i.need_link) ? 'কাজ করার পর ঘরে চাপ দিন, লিংক দিয়ে টিক দিন। ' : 'কাজ শেষ হলে ঘরে চাপ দিয়ে টিক দিন। ') + 'সব ঘরে টিক হলে টাস্ক নিজে থেকেই সম্পন্ন হবে।</div>' : '')
+    + (can && d < n ? '<div class="mut" style="font-size:11.5px;padding:8px 12px;border-top:1px solid #eef1f5">' + (items.some(i => i.need_photo) ? 'কাজ শেষে ঘরে চাপ দিন, স্ক্রিনশট দিয়ে টিক দিন। ' : items.some(i => i.need_link) ? 'কাজ করার পর ঘরে চাপ দিন, লিংক দিয়ে টিক দিন। ' : 'কাজ শেষ হলে ঘরে চাপ দিয়ে টিক দিন। ') + 'সব ঘরে টিক হলে টাস্ক নিজে থেকেই সম্পন্ন হবে।</div>' : '')
     + '</div>';
   const old = document.getElementById('ckbox');
   if (old) old.outerHTML = html;
   else { const lab = anchor.previousElementSibling && anchor.previousElementSibling.tagName === 'LABEL' ? anchor.previousElementSibling : anchor; lab.insertAdjacentHTML('beforebegin', html); }
   const box = document.getElementById('ckbox');
   box.querySelectorAll('[data-lnk]').forEach(a => a.onclick = e => e.stopPropagation());
+  box.querySelectorAll('[data-pf]').forEach(a => a.onclick = async e => { e.preventDefault(); e.stopPropagation(); const w = window.open('', '_blank'); const { data } = await sb.storage.from('proofs').createSignedUrl(a.dataset.pf, 3600); if (data && data.signedUrl) { if (w) w.location = data.signedUrl; else location.href = data.signedUrl; } else { if (w) w.close(); toast('ছবিটা খোলা যায়নি'); } });
   if (!can) return;
   const tick = async (id, done, link) => {
     const { error: e } = await sb.rpc('yg_item_tick', { p_item: id, p_done: done, p_link: link || null });
@@ -37,6 +48,20 @@ async function ckRender(taskId, t) {
   box.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => {
     const it = items.find(x => x.id === b.dataset.ck); if (!it) return;
     if (it.done) { if (confirm('এই ঘরের টিক তুলে নেবেন?')) tick(it.id, false); return; }
+    if (it.need_photo) return sheet('<h3>📷 ' + esc(it.label) + '</h3><label>স্ক্রিনশট বেছে নিন</label><input class="in" id="ckph" type="file" accept="image/*"><div class="mut" style="font-size:12px;margin-top:6px">যেখানে ওই কাজটা দেখা যায় এমন একটা স্ক্রিনশট দিন।</div><button class="btn" id="ckpok">স্ক্রিনশট দিয়ে টিক দিন</button>', (el, close) => {
+      const bt = el.querySelector('#ckpok');
+      bt.onclick = async () => {
+        const f = el.querySelector('#ckph').files[0]; if (!f) return toast('স্ক্রিনশট দিন');
+        if (!/^image\//.test(f.type)) return toast('শুধু ছবি (স্ক্রিনশট) দেওয়া যাবে');
+        bt.disabled = true; bt.textContent = 'আপলোড হচ্ছে…';
+        try {
+          const blob = await ckShrink(f), path = state.profile.id + '/ck-' + it.id + '-' + Date.now() + '.jpg';
+          const { error: ue } = await sb.storage.from('proofs').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+          if (ue) throw ue;
+          close(); tick(it.id, true, 'proof:' + path);
+        } catch (e) { bt.disabled = false; bt.textContent = 'স্ক্রিনশট দিয়ে টিক দিন'; toast(friendlyError(e)); }
+      };
+    });
     if (!it.need_link) return tick(it.id, true);
     sheet('<h3>✅ ' + esc(it.label) + '</h3><label>লিংক দিন</label><input class="in" id="cklk" type="url" inputmode="url" placeholder="https://facebook.com/..." autocomplete="off"><div class="mut" style="font-size:12px;margin-top:6px">পোস্ট বা যে পেজে পাঠিয়েছেন, তার লিংক কপি করে এখানে দিন।</div><button class="btn" id="ckok">টিক দিন</button>', (el, close) => {
       const inp = el.querySelector('#cklk'); setTimeout(() => inp.focus(), 200);

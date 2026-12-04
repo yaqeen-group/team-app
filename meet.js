@@ -193,9 +193,9 @@ async function dfBuild(day) {
   ps.forEach(p => {
     const d1 = done.filter(t => t.assigned_to === p.id), o1 = open.filter(t => t.assigned_to === p.id).sort((a, b) => (a.due_date || 'z') < (b.due_date || 'z') ? -1 : 1);
     if (!d1.length && !o1.length) return;
-    h += '<div style="margin-top:10px;font-size:12px;line-height:1.6"><b style="font-size:13px">' + esc(p.full_name) + '</b><br>'
-      + d1.map(t => '✅ ' + esc(t.title) + ' <span style="color:#666">(' + dfT(t.completed_at) + (t.due_date && t.completed_at > t.due_date ? ', ডেডলাইনের পরে' : '') + ')</span>').join('<br>') + (d1.length && o1.length ? '<br>' : '')
-      + o1.map(t => { const od = t.due_date && Date.parse(t.due_date) < ref; return (od ? '🔴 ' : '🕒 ') + esc(t.title) + ' <span style="color:' + (od ? '#DC2626' : '#666') + '">(' + (t.due_date ? 'ডেডলাইন ' + dfD(t.due_date) + ' ' + dfT(t.due_date) : 'ডেডলাইন নেই') + (od ? ' — ওভারডিউ' : '') + ')</span>' + (rsn[t.id] ? '<br><span style="color:#444;padding-left:18px">💬 কারণ: ' + esc(rsn[t.id]) + '</span>' : (od ? '<br><span style="color:#999;padding-left:18px">💬 আজ কোনো কারণ জানাননি</span>' : '')); }).join('<br>') + '</div>';
+    h += '<div style="margin-top:10px;font-size:12px;line-height:1.6"><div><b style="font-size:13px">' + esc(p.full_name) + '</b></div>'
+      + d1.map(t => '<div>✅ ' + esc(t.title) + ' <span style="color:#666">(' + dfT(t.completed_at) + (t.due_date && t.completed_at > t.due_date ? ', ডেডলাইনের পরে' : '') + ')</span></div>').join('')
+      + o1.map(t => { const od = t.due_date && Date.parse(t.due_date) < ref; return '<div>' + (od ? '🔴 ' : '🕒 ') + esc(t.title) + ' <span style="color:' + (od ? '#DC2626' : '#666') + '">(' + (t.due_date ? 'ডেডলাইন ' + dfD(t.due_date) + ' ' + dfT(t.due_date) : 'ডেডলাইন নেই') + (od ? ' — ওভারডিউ' : '') + ')</span>' + (rsn[t.id] ? '<br><span style="color:#444;padding-left:18px">💬 কারণ: ' + esc(rsn[t.id]) + '</span>' : (od ? '<br><span style="color:#999;padding-left:18px">💬 আজ কোনো কারণ জানাননি</span>' : '')) + '</div>'; }).join('') + '</div>';
   });
 
   // 2. targets

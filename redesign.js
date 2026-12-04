@@ -173,6 +173,7 @@ function homeBuild() {
       qg.insertAdjacentHTML('beforebegin', '<div class="x-sec"><h3>' + I('lightning', '#2563EB', '#22D3EE', 'transparent', 'pulse') + 'Quick Access</h3><button class="lnk" id="xqall">See All →</button></div><div class="x-grid" id="xqg">'
         + items.map(([id, l, ic]) => '<button class="x-t x-tap" id="' + id + '">' + ic + '<span class="l">' + l + '</span></button>').join('') + '</div>');
       items.forEach(([id, , , fn]) => { const b = document.getElementById(id); if (b) b.onclick = fn; });
+      if (!document.getElementById('xq-lead')) { const sec = document.getElementById('xqg') && document.getElementById('xqg').previousElementSibling; if (sec) { sec.insertAdjacentHTML('beforebegin', '<button class="x-tap" id="xq-lead" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:6px 0 14px;padding:15px 16px;border:0;border-radius:18px;font:inherit;font-size:16.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,#F97316,#E11D48);box-shadow:0 10px 24px rgba(225,29,72,.28);cursor:pointer"><span style="font-size:22px">➕</span>নতুন লিড যোগ করুন</button>'); document.getElementById('xq-lead').onclick = () => openCRM('/contacts/add'); } }
       document.getElementById('xqall').onclick = () => go('menu');
       /* management: one-tap download of everyone's daily full report */
       const dfo = find(/lkdf/);
