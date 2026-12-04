@@ -27,10 +27,10 @@ async function ckRender(taskId, t) {
     + items.map(i => {
       const late = !i.done && i.due_at && Date.parse(i.due_at) < now;
       const meta = (i.due_at ? '⏰ ' + ckTime(i.due_at) + (late ? ' — সময় পার হয়ে গেছে' : '') : '')
-        + (i.done ? (i.due_at ? ' · ' : '') + '✅ ' + ckTime(i.done_at) + (i.link ? (/^proof:/.test(i.link) ? ' · <a href="#" data-pf="' + esc(i.link.slice(6)) + '" data-lnk="1">ছবি দেখুন ↗</a>' : ' · <a href="' + esc(i.link) + '" target="_blank" rel="noopener" data-lnk="1">লিংক দেখুন ↗</a>') : '') : '');
+        + (i.done ? (i.due_at ? ' · ' : '') + '✅ ' + ckTime(i.done_at) + (i.photo ? ' · <a href="#" data-pf="' + esc(i.photo.slice(6)) + '" data-lnk="1">ছবি দেখুন ↗</a>' : '') + (i.link ? (/^proof:/.test(i.link) ? ' · <a href="#" data-pf="' + esc(i.link.slice(6)) + '" data-lnk="1">ছবি দেখুন ↗</a>' : ' · <a href="' + esc(i.link) + '" target="_blank" rel="noopener" data-lnk="1">লিংক দেখুন ↗</a>') : '') : '');
       return '<button class="ck-i' + (i.done ? ' on' : '') + (late ? ' late' : '') + '" data-ck="' + i.id + '"' + (can ? '' : ' disabled') + '><span class="ck-b">' + (i.done ? '✓' : '') + '</span><span class="ck-t"><b>' + esc(i.label) + '</b>' + (meta ? '<span class="ck-m">' + meta + '</span>' : '') + '</span></button>';
     }).join('')
-    + (can && d < n ? '<div class="mut" style="font-size:11.5px;padding:8px 12px;border-top:1px solid #eef1f5">' + (items.some(i => i.need_photo) ? 'কাজ শেষে ঘরে চাপ দিন, স্ক্রিনশট দিয়ে টিক দিন। ' : items.some(i => i.need_link) ? 'কাজ করার পর ঘরে চাপ দিন, লিংক দিয়ে টিক দিন। ' : 'কাজ শেষ হলে ঘরে চাপ দিয়ে টিক দিন। ') + 'সব ঘরে টিক হলে টাস্ক নিজে থেকেই সম্পন্ন হবে।</div>' : '')
+    + (can && d < n ? '<div class="mut" style="font-size:11.5px;padding:8px 12px;border-top:1px solid #eef1f5">' + (items.some(i => i.need_photo && i.need_link) ? 'কাজ শেষে ঘরে চাপ দিন, লিংক ও স্ক্রিনশট দুটোই দিয়ে টিক দিন। ' : items.some(i => i.need_photo) ? 'কাজ শেষে ঘরে চাপ দিন, স্ক্রিনশট দিয়ে টিক দিন। ' : items.some(i => i.need_link) ? 'কাজ করার পর ঘরে চাপ দিন, লিংক দিয়ে টিক দিন। ' : 'কাজ শেষ হলে ঘরে চাপ দিয়ে টিক দিন। ') + 'সব ঘরে টিক হলে টাস্ক নিজে থেকেই সম্পন্ন হবে।</div>' : '')
     + '</div>';
   const old = document.getElementById('ckbox');
   if (old) old.outerHTML = html;
@@ -39,8 +39,8 @@ async function ckRender(taskId, t) {
   box.querySelectorAll('[data-lnk]').forEach(a => a.onclick = e => e.stopPropagation());
   box.querySelectorAll('[data-pf]').forEach(a => a.onclick = async e => { e.preventDefault(); e.stopPropagation(); const w = window.open('', '_blank'); const { data } = await sb.storage.from('proofs').createSignedUrl(a.dataset.pf, 3600); if (data && data.signedUrl) { if (w) w.location = data.signedUrl; else location.href = data.signedUrl; } else { if (w) w.close(); toast('ছবিটা খোলা যায়নি'); } });
   if (!can) return;
-  const tick = async (id, done, link) => {
-    const { error: e } = await sb.rpc('yg_item_tick', { p_item: id, p_done: done, p_link: link || null });
+  const tick = async (id, done, link, photo) => {
+    const { error: e } = await sb.rpc('yg_item_tick', photo ? { p_item: id, p_done: done, p_link: link || null, p_photo: photo } : { p_item: id, p_done: done, p_link: link || null });
     if (e) return toast(friendlyError(e));
     toast(done ? 'টিক দেওয়া হয়েছে ✓' : 'টিক তুলে নেওয়া হয়েছে');
     viewTask(taskId);
@@ -48,6 +48,22 @@ async function ckRender(taskId, t) {
   box.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => {
     const it = items.find(x => x.id === b.dataset.ck); if (!it) return;
     if (it.done) { if (confirm('এই ঘরের টিক তুলে নেবেন?')) tick(it.id, false); return; }
+    if (it.need_photo && it.need_link) return sheet('<h3>🔗📷 ' + esc(it.label) + '</h3><label>পেজের লিংক দিন</label><input class="in" id="cklk2" type="url" inputmode="url" placeholder="https://facebook.com/..." autocomplete="off"><label>স্ক্রিনশট বেছে নিন</label><input class="in" id="ckph2" type="file" accept="image/*"><div class="mut" style="font-size:12px;margin-top:6px">যে পেজে পাঠিয়েছেন তার লিংক আর পাঠানো মেসেজের স্ক্রিনশট — দুটোই লাগবে।</div><button class="btn" id="ckpok2">লিংক ও স্ক্রিনশট দিয়ে টিক দিন</button>', (el, close) => {
+      const bt = el.querySelector('#ckpok2');
+      bt.onclick = async () => {
+        const v = el.querySelector('#cklk2').value.trim(), f = el.querySelector('#ckph2').files[0];
+        if (!/^https?:\/\/\S+\.\S+/i.test(v)) return toast('সঠিক লিংক দিন (https:// দিয়ে শুরু)');
+        if (!f) return toast('স্ক্রিনশট দিন');
+        if (!/^image\//.test(f.type)) return toast('শুধু ছবি (স্ক্রিনশট) দেওয়া যাবে');
+        bt.disabled = true; bt.textContent = 'আপলোড হচ্ছে…';
+        try {
+          const blob = await ckShrink(f), path = state.profile.id + '/ck-' + it.id + '-' + Date.now() + '.jpg';
+          const { error: ue } = await sb.storage.from('proofs').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+          if (ue) throw ue;
+          close(); tick(it.id, true, v, 'proof:' + path);
+        } catch (e) { bt.disabled = false; bt.textContent = 'লিংক ও স্ক্রিনশট দিয়ে টিক দিন'; toast(friendlyError(e)); }
+      };
+    });
     if (it.need_photo) return sheet('<h3>📷 ' + esc(it.label) + '</h3><label>স্ক্রিনশট বেছে নিন</label><input class="in" id="ckph" type="file" accept="image/*"><div class="mut" style="font-size:12px;margin-top:6px">যেখানে ওই কাজটা দেখা যায় এমন একটা স্ক্রিনশট দিন।</div><button class="btn" id="ckpok">স্ক্রিনশট দিয়ে টিক দিন</button>', (el, close) => {
       const bt = el.querySelector('#ckpok');
       bt.onclick = async () => {
