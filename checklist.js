@@ -40,8 +40,9 @@ async function ckRender(taskId, t) {
   box.querySelectorAll('[data-pf]').forEach(a => a.onclick = async e => { e.preventDefault(); e.stopPropagation(); const w = window.open('', '_blank'); const { data } = await sb.storage.from('proofs').createSignedUrl(a.dataset.pf, 3600); if (data && data.signedUrl) { if (w) w.location = data.signedUrl; else location.href = data.signedUrl; } else { if (w) w.close(); toast('ছবিটা খোলা যায়নি'); } });
   if (!can) return;
   const tick = async (id, done, link, photo) => {
-    const { error: e } = await sb.rpc('yg_item_tick', photo ? { p_item: id, p_done: done, p_link: link || null, p_photo: photo } : { p_item: id, p_done: done, p_link: link || null });
+    const { data: rs, error: e } = await sb.rpc('yg_item_tick', photo ? { p_item: id, p_done: done, p_link: link || null, p_photo: photo } : { p_item: id, p_done: done, p_link: link || null });
     if (e) return toast(friendlyError(e));
+    if (rs && rs.blocked) { alert('⛔ ' + (rs.msg || 'একই লিংক আগে দেওয়া হয়েছে — নতুন লিংক দিন।')); return viewTask(taskId); }
     toast(done ? 'টিক দেওয়া হয়েছে ✓' : 'টিক তুলে নেওয়া হয়েছে');
     viewTask(taskId);
   };

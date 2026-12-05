@@ -36,7 +36,7 @@ async function gemini(key: string, prompt: string, mime: string, b64: string | n
   return { model, ok: r.ok, status: r.status, text, err: ((d.error && d.error.message) || "").slice(0, 160) };
 }
 
-const RULES = `তুমি "Yaqeen Group"-এর সিনিয়র সোশ্যাল মিডিয়া এডিটর। টিম মেম্বার Facebook-এ পোস্ট দেওয়ার আগে তার ব্যানার (ছবি) আর ক্যাপশন যাচাই করছ। বাংলাদেশের দর্শকের জন্য লেখা। পোস্টার/ক্যাপশন বাংলায়, ইংরেজিতে বা দুটো মিলিয়ে হতে পারে — যে ভাষাতেই হোক, সমান যত্নে যাচাই করবে।
+const RULES = `তুমি "Yaqeen Group"-এর সিনিয়র সোশ্যাল মিডিয়া এডিটর। টিম মেম্বার Facebook-এ পোস্ট দেওয়ার আগে তার ব্যানার (ছবি) আর ক্যাপশন যাচাই করছ। বাংলাদেশের দর্শকের জন্য লেখা। তুমি খুব কড়া (strict) রিভিউয়ার — সাধারণ বা দায়সারা মানের ব্যানার পাস করাবে না। সন্দেহ থাকলে কম স্কোর দেবে। পোস্টার/ক্যাপশন বাংলায় বা ইংরেজিতে হতে পারে, কিন্তু একটা ব্যানারে একটাই ভাষা।
 
 কোম্পানির তথ্য:
 - MY TRAVELMATE: Malaysia-তে উচ্চশিক্ষা (student consultancy) + সব ভিসার কাজ (Malaysia tourist/student visa)।
@@ -54,11 +54,15 @@ const RULES = `তুমি "Yaqeen Group"-এর সিনিয়র সো�
 7. গ্রুপের তথ্যভিত্তিক পোস্ট বিক্রির বিজ্ঞাপনের মতো হবে না — মানুষকে দরকারি তথ্য দেবে। শেষে "প্রশ্ন থাকলে কমেন্টে জানান" ধরনের লাইন থাকলে ভালো।
 8. ক্যাপশন ছোট ও সহজ (মোটামুটি ৪০–১২০ শব্দ), প্রথম লাইনে আকর্ষণীয় hook, ভুল তথ্য নেই।
 9. ব্যানারে বড় করে একটা আকর্ষণীয় hook লাইন + ব্র্যান্ড; লেখা পড়া যায়; ছবি টপিকের সাথে সম্পর্কিত; অতিরিক্ত লেখা ঠাসা না।
-10. ব্যানারের লেখা আর ক্যাপশনে বানান ও ব্যাকরণ ভুল খুঁজে বের করো — বাংলা হলে বাংলা বানান, English হলে English spelling, grammar ও punctuation; দুই ভাষা মেশানো থাকলে দুটোই।
+10. ব্যানারের লেখা আর ক্যাপশনে বানান ও ব্যাকরণ ভুল খুঁজে বের করো — বাংলা হলে বাংলা বানান, English হলে English spelling, grammar ও punctuation।
 11. অভ্যন্তরীণ/গোপন ব্যবসায়িক তথ্য (কমিশন, ভেতরের দাম, ক্লায়েন্টের ব্যক্তিগত তথ্য) থাকলে high issue।
 12. Malaysia-র ভিসা/নিয়ম সম্পর্কে স্পষ্ট ভুল তথ্য থাকলে ধরো; নিশ্চিত না হলে "যাচাই করে নিন" বলো — নিজে নতুন তথ্য বানাবে না।
+13. এক ভাষা: ব্যানারের সব লেখা একটাই ভাষায় — হয় পুরো বাংলা, নয় পুরো English। একই ব্যানারে বাংলা আর English শব্দ/বাক্য মেশানো (যেমন বাংলা হেডলাইনের নিচে English লাইন, বা "Malaysia Student ভিসা") চলবে না (high)। ব্যতিক্রম শুধু: ব্র্যান্ডের নাম/লোগো, ওয়েবসাইট, ফোন নম্বর, ইমেইল। ক্যাপশনও যতটা সম্ভব এক ভাষায় (মেশানো থাকলে medium)।
+14. AI-এর ছাপ থাকবে না: ব্যানার দেখে যেন বোঝা না যায় যে AI দিয়ে বানানো। এগুলোর যেকোনোটা থাকলে high issue: ভাঙা/অর্থহীন/বিকৃত অক্ষর (বিশেষ করে ভাঙা বাংলা যুক্তাক্ষর বা উল্টাপাল্টা কার-চিহ্ন), ছবির ভেতরের লেখায় ভুল বানান, অস্বাভাবিক হাত-আঙুল-মুখ-চোখ, গলে যাওয়া/বাঁকা বস্তু বা বিল্ডিং, অবাস্তব প্লাস্টিকের মতো চকচকে চেহারা, অতিরিক্ত গ্লো/স্যাচুরেশন, অর্থহীন লোগো/প্রতীক, জেনেরিক "AI-আর্ট" স্টাইল।
+15. ডিজাইনের মান প্রফেশনাল হতে হবে: পরিষ্কার লেআউট; স্পষ্ট ক্রম (বড় হেডলাইন → ছোট সাবটেক্সট → ব্র্যান্ড/যোগাযোগ); যথেষ্ট ফাঁকা জায়গা; সর্বোচ্চ ২ ধরনের ফন্ট; সামঞ্জস্যপূর্ণ রঙ; লেখা আর ব্যাকগ্রাউন্ডে ভালো কনট্রাস্ট; মোবাইলে সহজে পড়া যায়; ছবি ঝাপসা/পিক্সেলেটেড না; ঠিক মাপ (বর্গ ১:১ বা ৪:৫)। সাধারণ, অগোছালো, সস্তা টেমপ্লেটের মতো, শুধু একটা ছবির ওপর লেখা বসানো বা দায়সারা ব্যানার হলে medium/high issue দাও এবং স্কোর ৬ বা কম।
+16. স্কোর কড়াভাবে দাও: ৭ তখনই দেবে যখন একজন অভিজ্ঞ গ্রাফিক ডিজাইনার এটা কোম্পানির অফিসিয়াল পেজে দিতে রাজি হবেন। "মোটামুটি চলে" মানের = ৫–৬। ৯–১০ খুব কম দেবে। ভাষা মেশানো বা AI-এর স্পষ্ট ছাপ থাকলে স্কোর সর্বোচ্চ ৫।
 
-স্কোর ০–১০। verdict: "ok" (৭+ — পোস্ট করা যাবে), "fix" (৪–৬ — পোস্ট করা যাবে না, ঠিক করতে হবে), "redo" (০–৩ — নতুন করে বানাতে হবে)। কোম্পানির নিয়ম: ৭-এর নিচে স্কোর মানে পোস্ট করা যাবে না, তাই স্কোর সাবধানে ও ন্যায্যভাবে দাও। ভিসা গ্যারান্টি, নারীর ছবি, দুই ব্র্যান্ড মেশানো, গোপন তথ্য বা টপিকের সাথে একদম না মেলা — এগুলোর যেকোনোটা থাকলে স্কোর অবশ্যই ৬ বা তার নিচে দেবে।
+স্কোর ০–১০। verdict: "ok" (৭+ — পোস্ট করা যাবে), "fix" (৪–৬ — পোস্ট করা যাবে না, ঠিক করতে হবে), "redo" (০–৩ — নতুন করে বানাতে হবে)। কোম্পানির নিয়ম: ৭-এর নিচে স্কোর মানে পোস্ট করা যাবে না, তাই স্কোর সাবধানে ও ন্যায্যভাবে দাও। ভিসা গ্যারান্টি, নারীর ছবি, দুই ব্র্যান্ড মেশানো, গোপন তথ্য, টপিকের সাথে একদম না মেলা, ব্যানারে বাংলা-English মেশানো, AI-এর স্পষ্ট ছাপ বা দায়সারা ডিজাইন — এগুলোর যেকোনোটা থাকলে স্কোর অবশ্যই ৬ বা তার নিচে দেবে।
 ফিডব্যাক (summary, issues, tips, good) সহজ বাংলায় লেখো (প্রয়োজনে ইংরেজি শব্দ রাখো)। কিন্তু improved_caption আর spelling-এর \"right\" অবশ্যই মূল লেখার ভাষাতেই হবে — English ক্যাপশন হলে ঠিক করা ক্যাপশনও English-এ। ভদ্র, উৎসাহ দেওয়ার মতো, কিন্তু সৎ।
 
 শুধু এই JSON দাও:
@@ -95,7 +99,7 @@ Deno.serve(async (req) => {
     const img = b64 ? "data:" + mime + ";base64," + b64 : null;
     const tries: (() => Promise<Att>)[] = [];
     if (GROQ) for (const m of await groqModels(GROQ)) tries.push(() => openaiStyle("https://api.groq.com/openai/v1/chat/completions", GROQ!, m, prompt, img, false));
-    if (GROQ) tries.push(async () => { const a = await openaiStyle("https://api.groq.com/openai/v1/chat/completions", GROQ!, "openai/gpt-oss-120b", prompt + (img ? "\n\n(নোট: ব্যানারের ছবি এই মডেল দেখতে পারছে না — শুধু ক্যাপশন যাচাই করো, banner_match null দাও, আর summary-তে লেখো যে ব্যানার আলাদা করে দেখে নিতে হবে)" : ""), null, true); a.model += img ? " (text-only)" : ""; return a; });
+    if (GROQ && !img) tries.push(async () => { const a = await openaiStyle("https://api.groq.com/openai/v1/chat/completions", GROQ!, "openai/gpt-oss-120b", prompt + (img ? "\n\n(নোট: ব্যানারের ছবি এই মডেল দেখতে পারছে না — শুধু ক্যাপশন যাচাই করো, banner_match null দাও, আর summary-তে লেখো যে ব্যানার আলাদা করে দেখে নিতে হবে)" : ""), null, true); a.model += img ? " (text-only)" : ""; return a; });
     if (MISTRAL) for (const m of ["mistral-medium-latest", "mistral-small-latest"]) tries.push(() => openaiStyle("https://api.mistral.ai/v1/chat/completions", MISTRAL!, m, prompt, img));
     if (GEM) tries.push(() => gemini(GEM!, prompt, mime, b64));
     let out: any = null, used = "", lastErr = "";
@@ -105,7 +109,8 @@ Deno.serve(async (req) => {
       try { const tx = a.text.trim().replace(/^```(json)?/, "").replace(/```$/, "").trim(); out = JSON.parse(tx.slice(tx.indexOf("{"), tx.lastIndexOf("}") + 1)); used = a.model; break; } catch (_) { lastErr += " | " + a.model + ": bad json " + a.text.slice(0, 80); }
     }
     if (!out) return json({ error: "AI এখন ব্যস্ত বা লিমিট শেষ — কিছুক্ষণ পরে আবার চেষ্টা করুন", detail: lastErr.slice(0, 900), groq_models: GROQ_ALL, providers: { groq: !!GROQ, mistral: !!MISTRAL, gemini: !!GEM } }, 503);
-    const score = Math.max(0, Math.min(10, Math.round(Number(out.score) || 0)));
+    let score = Math.max(0, Math.min(10, Math.round(Number(out.score) || 0)));
+    if (Array.isArray(out.issues) && out.issues.some((i: any) => i && i.severity === "high")) score = Math.min(score, 5);
     const verdict = score >= 7 ? "ok" : score >= 4 ? "fix" : "redo";
     out.score = score; out.verdict = verdict;
     const { data: row } = await admin.from("yg_post_checks").insert({ user_id: user.id, task_id: b.task_id || null, item_id: b.item_id || null, topic, caption, image_path: path, model: used, score, verdict, result: out }).select("id").single();
