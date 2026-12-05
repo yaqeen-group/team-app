@@ -5,6 +5,20 @@ const scMe = () => state.profile && state.profile.id;
 const scDT = d => new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
 const scNm = u => (ui.people && ui.people[u] && ui.people[u].full_name) || 'সদস্য';
 
+const scFn = s => (scNm(s.user_id) + ' - শোকজের জবাব - ' + (s.submitted_at || '').slice(0, 10)).replace(/[\\/:*?"<>|]/g, '') + (/pdf/.test(s.file_mime || '') ? '.pdf' : /png/.test(s.file_mime || '') ? '.png' : '.jpg');
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('.scdl'); if (!b) return;
+  e.preventDefault(); const t = b.textContent; b.disabled = true; b.textContent = '⏳ ডাউনলোড হচ্ছে…';
+  try {
+    const { data, error } = await sb.storage.from('showcause').download(b.dataset.p);
+    if (error || !data) throw error || new Error('x');
+    const u = URL.createObjectURL(data), a = document.createElement('a');
+    a.href = u; a.download = b.dataset.n || 'showcause'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+    b.textContent = '✅ ডাউনলোড হয়েছে';
+  } catch (err) { if (b.dataset.u) location.href = b.dataset.u; b.textContent = t; }
+  setTimeout(() => { b.disabled = false; if (b.textContent.startsWith('✅')) b.textContent = t; }, 3000);
+});
 async function scSigned(path, dl) { try { const { data } = await sb.storage.from('showcause').createSignedUrl(path, 3600, dl ? { download: dl } : undefined); return data && data.signedUrl; } catch (e) { return null; } }
 const scB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 async function scBackup(s, blob) {
@@ -45,7 +59,7 @@ async function viewShowcause() {
       h += '<div style="margin-top:8px;padding:10px;border-radius:10px;background:#f4f7fb;font-size:13px">📩 জবাব জমা: ' + scDT(s.submitted_at) + (lateSub ? ' <span style="color:#dc2626">(দেরিতে)</span>' : '')
         + (s.reply_text ? '<div style="white-space:pre-wrap;margin-top:6px">' + esc(s.reply_text) + '</div>' : '')
         + (files[i] ? (/^image\//.test(s.file_mime || '') ? '<a href="' + esc(files[i]) + '" target="_blank" rel="noopener"><img src="' + esc(files[i]) + '" style="display:block;max-width:100%;max-height:320px;border-radius:8px;margin-top:8px;border:1px solid #e3e8ef"></a>' : '')
-          + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" style="margin:0;text-decoration:none" href="' + esc(files[i]) + '" target="_blank" rel="noopener">📄 খুলুন</a>' + (dls[i] ? '<a class="btn sm ghost" style="margin:0;text-decoration:none" href="' + esc(dls[i]) + '">⬇️ ডাউনলোড</a>' : '') + (s.drive_url && s.drive_url !== 'sheet' ? '<a class="btn sm ghost" style="margin:0;text-decoration:none" href="' + esc(s.drive_url) + '" target="_blank" rel="noopener">Drive ↗</a>' : '') + '</div>' : '')
+          + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" style="margin:0;text-decoration:none" href="' + esc(files[i]) + '" target="_blank" rel="noopener">📄 খুলুন</a>' + '<button type="button" class="btn sm scdl" style="margin:0;background:#16a34a" data-p="' + esc(s.file_path) + '" data-n="' + esc(scFn(s)) + '" data-u="' + esc(dls[i] || '') + '">⬇️ ডাউনলোড</button>' + (s.drive_url && s.drive_url !== 'sheet' ? '<a class="btn sm ghost" style="margin:0;text-decoration:none" href="' + esc(s.drive_url) + '" target="_blank" rel="noopener">Drive ↗</a>' : '') + '</div>' : '')
         + '</div>';
     }
     if (!adm && s.status === 'pending') h += '<button class="btn" data-rep="' + s.id + '">📩 জবাব জমা দিন (PDF / ছবি)</button>';

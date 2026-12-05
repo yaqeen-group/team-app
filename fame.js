@@ -79,10 +79,11 @@ window.ygCrown = new Set();
 let fLatest = null;
 async function fLoadCrown() {
   try {
-    const { data } = await sb.from('yg_award_log').select('week_start,user_id,place').order('week_start', { ascending: false }).limit(6);
+    const { data } = await sb.from('yg_award_log').select('week_start,user_id,place,created_at').order('week_start', { ascending: false }).limit(6);
     if (!data || !data.length) return;
     fLatest = data[0].week_start;
-    window.ygCrown = new Set(data.filter(r => r.week_start === fLatest && r.place === 1).map(r => r.user_id));
+    /* crown only for the 7 days after the award (until the next week's result) */
+    window.ygCrown = new Set(data.filter(r => r.week_start === fLatest && r.place === 1 && Date.now() - Date.parse(r.created_at) < 7 * 864e5 - 36e5).map(r => r.user_id));
   } catch (e) {}
 }
 
