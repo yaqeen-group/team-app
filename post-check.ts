@@ -116,8 +116,8 @@ Deno.serve(async (req) => {
     if (GROQ) for (const m of await groqModels(GROQ)) tries.push(() => openaiStyle("https://api.groq.com/openai/v1/chat/completions", GROQ!, m, prompt, img, false));
     if (GROQ && !img) tries.push(async () => { const a = await openaiStyle("https://api.groq.com/openai/v1/chat/completions", GROQ!, "openai/gpt-oss-120b", prompt + (img ? "\n\n(নোট: ব্যানারের ছবি এই মডেল দেখতে পারছে না — শুধু ক্যাপশন যাচাই করো, banner_match null দাও, আর summary-তে লেখো যে ব্যানার আলাদা করে দেখে নিতে হবে)" : ""), null, true); a.model += img ? " (text-only)" : ""; return a; });
     if (MISTRAL) for (const m of ["mistral-medium-latest", "mistral-small-latest", "pixtral-12b-latest"]) tries.push(() => openaiStyle("https://api.mistral.ai/v1/chat/completions", MISTRAL!, m, prompt, img));
-    if (OR) for (const m of await orModels(OR)) tries.push(() => openaiStyle("https://openrouter.ai/api/v1/chat/completions", OR!, m, prompt, img, false));
     if (GEM) tries.push(() => gemini(GEM!, prompt, mime, b64));
+    if (OR) for (const m of await orModels(OR)) tries.push(() => openaiStyle("https://openrouter.ai/api/v1/chat/completions", OR!, m, prompt, img, false));
     let out: any = null, used = "", lastErr = "";
     for (const t of tries) {
       const t1 = Date.now(); let a: Att; try { a = await t(); } catch (e) { lastErr += " | " + String(e).slice(0, 120) + " (" + (Date.now() - t1) + "ms)"; continue; }
