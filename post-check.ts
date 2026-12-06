@@ -120,7 +120,8 @@ Deno.serve(async (req) => {
     if (GEM) tries.push(() => gemini(GEM!, prompt, mime, b64));
     let out: any = null, used = "", lastErr = "";
     for (const t of tries) {
-      let a: Att; try { a = await t(); } catch (e) { lastErr += " | " + String(e).slice(0, 120); continue; }
+      const t1 = Date.now(); let a: Att; try { a = await t(); } catch (e) { lastErr += " | " + String(e).slice(0, 120) + " (" + (Date.now() - t1) + "ms)"; continue; }
+      if (!a.ok) a.err += " (" + (Date.now() - t1) + "ms)";
       if (!a.ok) { lastErr += " | " + a.model + ": " + a.status + " " + a.err; continue; }
       try { const tx = a.text.trim().replace(/^```(json)?/, "").replace(/```$/, "").trim(); out = JSON.parse(tx.slice(tx.indexOf("{"), tx.lastIndexOf("}") + 1)); used = a.model; break; } catch (_) { lastErr += " | " + a.model + ": bad json " + a.text.slice(0, 80); }
     }
@@ -134,7 +135,7 @@ Deno.serve(async (req) => {
     const verdict = score >= 7 ? "ok" : score >= 4 ? "fix" : "redo";
     out.score = score; out.verdict = verdict;
     const { data: row } = await admin.from("yg_post_checks").insert({ user_id: user.id, task_id: b.task_id || null, item_id: b.item_id || null, topic, caption, image_path: path, model: used, score, verdict, result: out }).select("id").single();
-    return json({ id: row && row.id, model: used, ...out });
+    return json({ id: row && row.id, model: used, attempts: lastErr.slice(0, 900), ...out });
   } catch (e) {
     return json({ error: "সার্ভার সমস্যা", detail: String(e).slice(0, 200) }, 500);
   }
