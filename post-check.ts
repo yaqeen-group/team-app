@@ -17,6 +17,19 @@ async function groqModels(key: string): Promise<string[]> {
   } catch (_) { GROQ_MODELS = ["meta-llama/llama-4-scout-17b-16e-instruct"]; }
   return GROQ_MODELS;
 }
+let OR_MODELS: string[] | null = null;
+async function orModels(key: string): Promise<string[]> {
+  if (OR_MODELS) return OR_MODELS;
+  try {
+    const r = await fetch("https://openrouter.ai/api/v1/models", { headers: { Authorization: "Bearer " + key } });
+    const d = await r.json();
+    const ids = (d.data || []).filter((m: any) => String(m.id).endsWith(":free") && ((m.architecture && (m.architecture.input_modalities || [])).includes("image") || /image/.test((m.architecture && m.architecture.modality) || "")))
+      .map((m: any) => String(m.id));
+    ids.sort((a: string, b: string) => (/qwen.*vl|gemma-3|llama-4|mistral/i.test(a) ? 0 : 1) - (/qwen.*vl|gemma-3|llama-4|mistral/i.test(b) ? 0 : 1));
+    OR_MODELS = ids.slice(0, 4);
+  } catch (_) { OR_MODELS = []; }
+  return OR_MODELS;
+}
 type Att = { model: string; ok: boolean; status: number; text: string; err: string };
 async function openaiStyle(url: string, key: string, model: string, prompt: string, img: string | null, jsonMode = true): Promise<Att> {
   const content: any[] = [{ type: "text", text: prompt }];
@@ -73,8 +86,8 @@ const RULES = `তুমি "Yaqeen Group"-এর সিনিয়র সো�
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
-    const GROQ = Deno.env.get("GROQ_API_KEY"), MISTRAL = Deno.env.get("MISTRAL_API_KEY"), GEM = Deno.env.get("GEMINI_API_KEY");
-    if (!GROQ && !MISTRAL && !GEM) return json({ error: "NO_KEY" }, 500);
+    const GROQ = Deno.env.get("GROQ_API_KEY"), MISTRAL = Deno.env.get("MISTRAL_API_KEY"), GEM = Deno.env.get("GEMINI_API_KEY"), OR = Deno.env.get("OPENROUTER_API_KEY");
+    if (!GROQ && !MISTRAL && !GEM && !OR) return json({ error: "NO_KEY" }, 500);
     let SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     if (!SK) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); SK = k.default || Object.values(k)[0] as string || ""; } catch (_) {} }
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, SK, { auth: { persistSession: false } });
@@ -102,13 +115,19 @@ Deno.serve(async (req) => {
     const tries: (() => Promise<Att>)[] = [];
     if (GROQ) for (const m of await groqModels(GROQ)) tries.push(() => openaiStyle("https://api.groq.com/openai/v1/chat/completions", GROQ!, m, prompt, img, false));
     if (GROQ && !img) tries.push(async () => { const a = await openaiStyle("https://api.groq.com/openai/v1/chat/completions", GROQ!, "openai/gpt-oss-120b", prompt + (img ? "\n\n(নোট: ব্যানারের ছবি এই মডেল দেখতে পারছে না — শুধু ক্যাপশন যাচাই করো, banner_match null দাও, আর summary-তে লেখো যে ব্যানার আলাদা করে দেখে নিতে হবে)" : ""), null, true); a.model += img ? " (text-only)" : ""; return a; });
-    if (MISTRAL) for (const m of ["mistral-medium-latest", "mistral-small-latest"]) tries.push(() => openaiStyle("https://api.mistral.ai/v1/chat/completions", MISTRAL!, m, prompt, img));
+    if (MISTRAL) for (const m of ["mistral-medium-latest", "mistral-small-latest", "pixtral-12b-latest"]) tries.push(() => openaiStyle("https://api.mistral.ai/v1/chat/completions", MISTRAL!, m, prompt, img));
+    if (OR) for (const m of await orModels(OR)) tries.push(() => openaiStyle("https://openrouter.ai/api/v1/chat/completions", OR!, m, prompt, img, false));
     if (GEM) tries.push(() => gemini(GEM!, prompt, mime, b64));
     let out: any = null, used = "", lastErr = "";
     for (const t of tries) {
       let a: Att; try { a = await t(); } catch (e) { lastErr += " | " + String(e).slice(0, 120); continue; }
       if (!a.ok) { lastErr += " | " + a.model + ": " + a.status + " " + a.err; continue; }
       try { const tx = a.text.trim().replace(/^```(json)?/, "").replace(/```$/, "").trim(); out = JSON.parse(tx.slice(tx.indexOf("{"), tx.lastIndexOf("}") + 1)); used = a.model; break; } catch (_) { lastErr += " | " + a.model + ": bad json " + a.text.slice(0, 80); }
+    }
+    if (!out && path) {
+      const note = { ai_unavailable: true, summary: "AI এখন ব্যস্ত বা আজকের লিমিট শেষ — ব্যানার অ্যাডমিনের রিভিউতে গেছে", issues: [], detail: lastErr.slice(0, 600) };
+      const { data: row } = await admin.from("yg_post_checks").insert({ user_id: user.id, task_id: b.task_id || null, item_id: b.item_id || null, topic, caption, image_path: path, model: "none", score: 0, verdict: "redo", result: note, ai_unavailable: true }).select("id").single();
+      return json({ id: row && row.id, model: "none", score: 0, verdict: "redo", ...note });
     }
     if (!out) return json({ error: "AI এখন ব্যস্ত বা লিমিট শেষ — কিছুক্ষণ পরে আবার চেষ্টা করুন", detail: lastErr.slice(0, 900), groq_models: GROQ_ALL, providers: { groq: !!GROQ, mistral: !!MISTRAL, gemini: !!GEM } }, 503);
     let score = Math.max(0, Math.min(10, Math.round(Number(out.score) || 0)));

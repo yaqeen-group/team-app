@@ -28,14 +28,15 @@ const isPostItem = i => (i.pos == null || i.pos < 200) && !/রিঅ্যা�
 
 async function shrink(file) {
   try {
-    const img = await createImageBitmap(file); const m = 1280, s = Math.min(1, m / Math.max(img.width, img.height));
+    const img = await createImageBitmap(file); const m = 1024, s = Math.min(1, m / Math.max(img.width, img.height));
     const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', 0.86));
+    return await new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', 0.82));
   } catch (e) { return file; }
 }
 const PASS = 7;
 function resultHtml(r) {
+  if (r.ai_unavailable) return '<div class="pc-res"><div class="pc-li medium" style="font-size:13.5px"><b>🟡 AI এখন ব্যস্ত বা আজকের লিমিট শেষ।</b><br>আপনার ব্যানার জমা হয়েছে — অ্যাডমিন পরে নিজে দেখে নেবেন। এখন পোস্ট করে লিংক দিতে পারবেন।<br><span class="mut">ব্যানার ভালোভাবে বানানোর দায়িত্ব আপনার — অ্যাডমিনের রিভিউতে মান খারাপ পাওয়া গেলে ব্যবস্থা নেওয়া হতে পারে।</span></div></div>';
   r.verdict = Number(r.score) >= PASS ? 'ok' : (Number(r.score) >= 4 ? 'fix' : 'redo');
   const v = VL[r.verdict] || VL.fix;
   const li = (a, cls) => (a || []).map(x => '<div class="pc-li ' + (cls || x.severity || 'low') + '">' + (x.where ? (x.where === 'banner' ? '🖼️ ' : '✍️ ') : '') + esc(typeof x === 'string' ? x : x.text) + '</div>').join('');
@@ -92,7 +93,7 @@ async function decorate(taskId) {
     if (!t || !/পোস্ট|post/i.test(t.title)) { pcCache = { task: taskId, skip: true }; return; }
     const { data: items } = await sb.from('yg_task_items').select('id,label,need_link,done,pos').eq('task_id', taskId).order('pos');
     const ids = (items || []).map(i => i.id);
-    const { data: ch } = ids.length ? await sb.from('yg_post_checks').select('id,item_id,score,verdict,created_at,admin_note,topic,caption,result').in('item_id', ids).order('created_at', { ascending: false }) : { data: [] };
+    const { data: ch } = ids.length ? await sb.from('yg_post_checks').select('id,item_id,score,verdict,created_at,admin_note,topic,caption,result,ai_unavailable').in('item_id', ids).order('created_at', { ascending: false }) : { data: [] };
     const last = {}; (ch || []).forEach(c => { if (!last[c.item_id]) last[c.item_id] = c; });
     pcCache = { task: taskId, t, items: items || [], last };
   }
@@ -102,7 +103,7 @@ async function decorate(taskId) {
   pcCache.items.filter(isPostItem).forEach(i => {
     const b = box.querySelector('[data-ck="' + i.id + '"]'); if (!b) return;
     const c = pcCache.last[i.id], done = b.classList.contains('on'); if (c) c.verdict = Number(c.score) >= PASS ? 'ok' : (Number(c.score) >= 4 ? 'fix' : 'redo');
-    const passed = c && Number(c.score) >= PASS;
+    const passed = c && (Number(c.score) >= PASS || c.ai_unavailable);
     if (!c && (!mine || done)) { if (isMgr() && done && i.need_link) b.insertAdjacentHTML('afterend', '<div class="pc-row"><small class="pc-fix">⚪ AI চেক করা হয়নি</small></div>'); return; }
     if (mine && !done && !passed) {
       b.style.opacity = '.6';
@@ -110,13 +111,13 @@ async function decorate(taskId) {
     }
     b.insertAdjacentHTML('afterend', '<div class="pc-row">' + (mine && !done ? '<button data-tc="' + i.id + '" style="background:#fff;color:#0B2A6F;border-color:#CBD5E1">📋 টপিক কপি</button><button data-pc="' + i.id + '">' + (passed ? '✨ আবার চেক' : '✨ আগে AI চেক করুন') + '</button>' : '')
       + (mine && !done && !passed ? '<small class="pc-redo">🔒 ৭+ না পেলে লিংক দেওয়া যাবে না</small>' : '')
-      + (c ? '<small class="pc-' + c.verdict + '">' + VL[c.verdict][0] + ' শেষ চেক: ' + bn(c.score) + '/১০' + (passed && mine && !done ? ' — এখন পোস্ট করে লিংক দিন' : '') + '</small>' + (c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">' + (c.admin_note ? '📝 মন্তব্য দেখুন' : 'বিস্তারিত') + '</button>' : '') : '') + '</div>');
+      + (c && c.ai_unavailable ? '<small class="pc-fix">🟡 AI লিমিট শেষ — অ্যাডমিন রিভিউ' + (mine && !done ? ' · এখন লিংক দিতে পারবেন' : '') + '</small>' : c ? '<small class="pc-' + c.verdict + '">' + VL[c.verdict][0] + ' শেষ চেক: ' + bn(c.score) + '/১০' + (passed && mine && !done ? ' — এখন পোস্ট করে লিংক দিন' : '') + '</small>' + (c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">' + (c.admin_note ? '📝 মন্তব্য দেখুন' : 'বিস্তারিত') + '</button>' : '') : '') + '</div>');
   });
   box.querySelectorAll('[data-tc]').forEach(btn => btn.onclick = e => { e.stopPropagation(); const it = pcCache.items.find(x => x.id === btn.dataset.tc); if (it) copyTxt(pureTopic(it.label)); });
   box.querySelectorAll('[data-pv]').forEach(btn => btn.onclick = e => { e.stopPropagation(); const c = pcCache.last[btn.dataset.pv]; if (c) detail(c); });
   box.querySelectorAll('[data-pc]').forEach(btn => btn.onclick = e => {
     e.stopPropagation(); const it = pcCache.items.find(x => x.id === btn.dataset.pc);
-    checkSheet({ topic: cleanTopic(it.label), item_id: it.id, task_id: taskId, title: pcCache.t.title, onDone: r => { pcCache.last[it.id] = { score: r.score, verdict: r.verdict, result: r }; const bx = document.getElementById('ckbox'); if (bx) { bx.querySelectorAll('.pc-row').forEach(x => x.remove()); delete bx.dataset.pc; decorate(taskId); } } });
+    checkSheet({ topic: cleanTopic(it.label), item_id: it.id, task_id: taskId, title: pcCache.t.title, onDone: r => { pcCache.last[it.id] = { score: r.score, verdict: r.verdict, result: r, ai_unavailable: !!r.ai_unavailable }; const bx = document.getElementById('ckbox'); if (bx) { bx.querySelectorAll('.pc-row').forEach(x => x.remove()); delete bx.dataset.pc; decorate(taskId); } } });
   });
 }
 let pcTimer = null;
@@ -160,7 +161,7 @@ async function report() {
     const per = {}; (ch || []).forEach(c => { const p = per[c.user_id] = per[c.user_id] || { n: 0, s: 0 }; p.n++; p.s += c.score; });
     const nm = id => esc((ui.people[id] || {}).full_name || 'সদস্য');
     box.innerHTML = '<div class="pc-sec">👥 সদস্য অনুযায়ী</div>' + (Object.keys(per).length ? Object.entries(per).map(([u, p]) => '<div class="pc-li">' + nm(u) + ' — ' + bn(p.n) + 'টা চেক · গড় স্কোর <b>' + (p.s / p.n).toFixed(1) + '</b></div>').join('') : '<div class="empty">আজ কেউ চেক করেনি</div>')
-      + '<div class="pc-sec">🧾 সব চেক (কম স্কোর আগে)</div>' + (ch || []).map((c, i) => '<button class="pc-t" data-x="' + i + '">' + (c.image_path ? '<img data-th="' + esc(c.image_path) + '" style="width:46px;height:46px;border-radius:8px;object-fit:cover;flex:0 0 46px;background:#eef2f7">' : '<span style="width:46px;height:46px;border-radius:8px;flex:0 0 46px;background:#f1f5f9;display:flex;align-items:center;justify-content:center">✍️</span>') + '<span style="flex:1;min-width:0"><b>' + nm(c.user_id) + '</b><small>' + esc(c.topic || '') + (c.admin_note ? ' · 📝' : '') + '</small></span><span class="sc pc-' + (Number(c.score) >= PASS ? 'ok' : 'redo') + '">' + bn(c.score) + '</span></button>').join('')
+      + '<div class="pc-sec">🧾 সব চেক (কম স্কোর আগে)</div>' + (ch || []).map((c, i) => '<button class="pc-t" data-x="' + i + '">' + (c.image_path ? '<img data-th="' + esc(c.image_path) + '" style="width:46px;height:46px;border-radius:8px;object-fit:cover;flex:0 0 46px;background:#eef2f7">' : '<span style="width:46px;height:46px;border-radius:8px;flex:0 0 46px;background:#f1f5f9;display:flex;align-items:center;justify-content:center">✍️</span>') + '<span style="flex:1;min-width:0"><b>' + nm(c.user_id) + '</b><small>' + esc(c.topic || '') + (c.admin_note ? ' · 📝' : '') + '</small></span><span class="sc pc-' + (c.ai_unavailable ? 'fix' : Number(c.score) >= PASS ? 'ok' : 'redo') + '">' + (c.ai_unavailable ? '🟡' : bn(c.score)) + '</span></button>').join('')
       + '<div class="pc-sec">⚪ চেক ছাড়াই পোস্ট করেছে (' + bn(miss.length) + ')</div>' + (miss.length ? miss.map(d => '<div class="pc-li low">' + nm(tm[d.task_id].assigned_to) + ' — ' + esc(cleanTopic(d.label)) + '</div>').join('') : '<div class="mut" style="font-size:12.5px;margin-top:6px">সবাই চেক করে পোস্ট দিয়েছে 👍</div>');
     box.querySelectorAll('[data-x]').forEach(b => b.onclick = () => detail(ch[+b.dataset.x]));
     const ths = [...box.querySelectorAll('[data-th]')];
