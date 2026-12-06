@@ -18,6 +18,13 @@ const css = () => { if (!document.getElementById('pccss')) document.head.insertA
 const VL = { ok: ['✅', 'পোস্ট করা যাবে (৭+)'], fix: ['⛔', 'পোস্ট করা যাবে না — ঠিক করে আবার চেক করুন'], redo: ['❌', 'পোস্ট করা যাবে না — নতুন করে বানাতে হবে'] };
 const bn = n => Number(n).toLocaleString('bn-BD');
 const cleanTopic = l => String(l || '').replace(/^[^·]*·\s*/, '').trim() || String(l || '');
+const pureTopic = l => cleanTopic(l).replace(/\s*→\s*👥.*$/, '').trim();
+async function copyTxt(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e2) {} a.remove(); }
+  toast('📋 টপিক কপি হয়েছে — ChatGPT-তে পেস্ট করে পোস্ট বানান');
+}
+const isPostItem = i => (i.pos == null || i.pos < 200) && !/রিঅ্যাক্ট/.test(i.label || '');
 
 async function shrink(file) {
   try {
@@ -47,15 +54,17 @@ function bindCopy(el, r) { const b = el.querySelector('#pccp'); if (b) b.onclick
 function checkSheet(o) {
   css(); o = o || {};
   sheet('<h3>✨ পোস্টের আগে AI চেক</h3><p class="mut" style="margin:0">ব্যানার আর ক্যাপশন দিন — AI দেখে বলবে সব ঠিক আছে কিনা, কী বদলাতে হবে।</p>'
-    + '<label>টপিক</label>' + (o.topic ? '<div class="pc-li" style="margin-top:4px"><b>' + esc(o.topic) + '</b></div>' : '<input class="in" id="pctp" maxlength="300" placeholder="পোস্টের টপিক লিখুন">')
+    + '<label>টপিক</label>' + (o.topic ? '<div class="pc-li" style="margin-top:4px"><b>' + esc(o.topic) + '</b> <button type="button" id="pccpy" style="border-radius:12px;padding:3px 10px;font-size:12px;font-weight:700;background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE">📋 কপি</button></div>' : '<input class="in" id="pctp" maxlength="300" placeholder="পোস্টের টপিক লিখুন">')
     + '<label>ব্যানার / পোস্টার</label><input class="in" id="pcimg" type="file" accept="image/*"><img id="pcpv" class="pc-prev" hidden>'
     + '<label>ক্যাপশন</label><textarea class="in" id="pccp0" maxlength="4000" style="min-height:110px" placeholder="যে ক্যাপশন দেবেন সেটা এখানে পেস্ট করুন"></textarea>'
     + '<button class="btn" id="pcgo">✨ চেক করুন</button><div id="pcout"></div>', (el) => {
     const fi = el.querySelector('#pcimg'), pv = el.querySelector('#pcpv');
+    const cpy = el.querySelector('#pccpy'); if (cpy) cpy.onclick = () => copyTxt(String(o.topic).replace(/\s*→\s*👥.*$/, '').trim());
     fi.onchange = () => { const f = fi.files[0]; if (f) { pv.src = URL.createObjectURL(f); pv.hidden = false; } };
     el.querySelector('#pcgo').onclick = async () => {
       const topic = o.topic || (el.querySelector('#pctp').value || '').trim(), caption = el.querySelector('#pccp0').value.trim(), f = fi.files[0];
       if (!topic) return toast('টপিক লিখুন');
+      if (o.item_id && !f) return toast('ব্যানারের ছবি দিন — ছবি ছাড়া চেক হবে না');
       if (!f && caption.length < 10) return toast('ব্যানার অথবা ক্যাপশন দিন');
       const btn = el.querySelector('#pcgo'), out = el.querySelector('#pcout'); btn.disabled = true; btn.textContent = '⏳ AI দেখছে… (১০–২০ সেকেন্ড)'; out.innerHTML = '';
       try {
@@ -81,7 +90,7 @@ async function decorate(taskId) {
   if (!pcCache || pcCache.task !== taskId) {
     const { data: t } = await sb.from('tasks').select('id,title,assigned_to').eq('id', taskId).single();
     if (!t || !/পোস্ট|post/i.test(t.title)) { pcCache = { task: taskId, skip: true }; return; }
-    const { data: items } = await sb.from('yg_task_items').select('id,label,need_link,done').eq('task_id', taskId).order('pos');
+    const { data: items } = await sb.from('yg_task_items').select('id,label,need_link,done,pos').eq('task_id', taskId).order('pos');
     const ids = (items || []).map(i => i.id);
     const { data: ch } = ids.length ? await sb.from('yg_post_checks').select('id,item_id,score,verdict,created_at,admin_note,topic,caption,result').in('item_id', ids).order('created_at', { ascending: false }) : { data: [] };
     const last = {}; (ch || []).forEach(c => { if (!last[c.item_id]) last[c.item_id] = c; });
@@ -90,13 +99,20 @@ async function decorate(taskId) {
   if (pcCache.skip || !document.body.contains(box)) return;
   css();
   const mine = pcCache.t.assigned_to === state.profile.id;
-  pcCache.items.filter(i => i.need_link).forEach(i => {
+  pcCache.items.filter(isPostItem).forEach(i => {
     const b = box.querySelector('[data-ck="' + i.id + '"]'); if (!b) return;
     const c = pcCache.last[i.id], done = b.classList.contains('on'); if (c) c.verdict = Number(c.score) >= PASS ? 'ok' : (Number(c.score) >= 4 ? 'fix' : 'redo');
-    if (!c && (!mine || done)) { if (isMgr() && done) b.insertAdjacentHTML('afterend', '<div class="pc-row"><small class="pc-fix">⚪ AI চেক করা হয়নি</small></div>'); return; }
-    b.insertAdjacentHTML('afterend', '<div class="pc-row">' + (mine && !done ? '<button data-pc="' + i.id + '">✨ পোস্টের আগে চেক</button>' : '')
-      + (c ? '<small class="pc-' + c.verdict + '">' + VL[c.verdict][0] + ' শেষ চেক: ' + bn(c.score) + '/১০' + (c.verdict !== 'ok' && !done ? ' — পোস্ট করা যাবে না' : '') + '</small>' + (c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">' + (c.admin_note ? '📝 মন্তব্য দেখুন' : 'বিস্তারিত') + '</button>' : '') : '') + '</div>');
+    const passed = c && Number(c.score) >= PASS;
+    if (!c && (!mine || done)) { if (isMgr() && done && i.need_link) b.insertAdjacentHTML('afterend', '<div class="pc-row"><small class="pc-fix">⚪ AI চেক করা হয়নি</small></div>'); return; }
+    if (mine && !done && !passed) {
+      b.style.opacity = '.6';
+      b.onclick = e => { e.stopPropagation(); e.preventDefault(); toast('🔒 আগে AI চেক করুন — ৭ বা তার বেশি পেলে তবেই টিক/লিংক দেওয়া যাবে'); const bb = box.querySelector('[data-pc="' + i.id + '"]'); if (bb) bb.click(); };
+    }
+    b.insertAdjacentHTML('afterend', '<div class="pc-row">' + (mine && !done ? '<button data-tc="' + i.id + '" style="background:#fff;color:#0B2A6F;border-color:#CBD5E1">📋 টপিক কপি</button><button data-pc="' + i.id + '">' + (passed ? '✨ আবার চেক' : '✨ আগে AI চেক করুন') + '</button>' : '')
+      + (mine && !done && !passed ? '<small class="pc-redo">🔒 ৭+ না পেলে লিংক দেওয়া যাবে না</small>' : '')
+      + (c ? '<small class="pc-' + c.verdict + '">' + VL[c.verdict][0] + ' শেষ চেক: ' + bn(c.score) + '/১০' + (passed && mine && !done ? ' — এখন পোস্ট করে লিংক দিন' : '') + '</small>' + (c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">' + (c.admin_note ? '📝 মন্তব্য দেখুন' : 'বিস্তারিত') + '</button>' : '') : '') + '</div>');
   });
+  box.querySelectorAll('[data-tc]').forEach(btn => btn.onclick = e => { e.stopPropagation(); const it = pcCache.items.find(x => x.id === btn.dataset.tc); if (it) copyTxt(pureTopic(it.label)); });
   box.querySelectorAll('[data-pv]').forEach(btn => btn.onclick = e => { e.stopPropagation(); const c = pcCache.last[btn.dataset.pv]; if (c) detail(c); });
   box.querySelectorAll('[data-pc]').forEach(btn => btn.onclick = e => {
     e.stopPropagation(); const it = pcCache.items.find(x => x.id === btn.dataset.pc);
