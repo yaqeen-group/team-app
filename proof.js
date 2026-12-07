@@ -17,10 +17,10 @@ async function pfPrepare(file) {
     return { blob: file, ext: 'pdf', mime: 'application/pdf' };
   }
   if (!/^image\//.test(file.type)) throw new Error('শুধু ছবি (স্ক্রিনশট) বা PDF দেওয়া যাবে');
-  const img = await pfLoadImg(file), mx = 1600, k = Math.min(1, mx / Math.max(img.naturalWidth, img.naturalHeight));
+  const img = await pfLoadImg(file), mx = 1400, k = Math.min(1, mx / Math.max(img.naturalWidth, img.naturalHeight));
   const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.75));
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.66));
   if (!blob) throw new Error('ছবিটা প্রস্তুত করা যায়নি');
   return { blob, ext: 'jpg', mime: 'image/jpeg' };
 }
