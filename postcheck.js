@@ -90,13 +90,16 @@ async function decorate(taskId) {
   const box = document.getElementById('ckbox'); if (!box || box.dataset.pc) return; box.dataset.pc = '1';
   if (!pcCache || pcCache.task !== taskId) {
     const { data: t } = await sb.from('tasks').select('id,title,assigned_to').eq('id', taskId).single();
-    if (!t || !/পোস্ট|post/i.test(t.title)) { pcCache = { task: taskId, skip: true }; return; }
+    if (!t || !/ফেসবুক পোস্ট|শিফা/.test(t.title)) { pcCache = { task: taskId, skip: true, info: !!(t && /তথ্যভিত্তিক/.test(t.title)) }; }
+    else {
     const { data: items } = await sb.from('yg_task_items').select('id,label,need_link,done,pos').eq('task_id', taskId).order('pos');
     const ids = (items || []).map(i => i.id);
     const { data: ch } = ids.length ? await sb.from('yg_post_checks').select('id,item_id,score,verdict,created_at,admin_note,topic,caption,result,ai_unavailable').in('item_id', ids).order('created_at', { ascending: false }) : { data: [] };
     const last = {}; (ch || []).forEach(c => { if (!last[c.item_id]) last[c.item_id] = c; });
     pcCache = { task: taskId, t, items: items || [], last };
+    }
   }
+  if (pcCache.skip && pcCache.info && document.body.contains(box) && !box.querySelector('.pc-infonote')) box.insertAdjacentHTML('afterbegin', '<div class="pc-infonote" style="background:#FEF9C3;border:1px solid #FDE047;color:#713F12;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;margin-bottom:10px">⚠️ <b>সতর্কতা:</b> এই পোস্টগুলোতে অ্যাপের AI চেক লাগবে না। তবে যেখানে ব্যানার বানাচ্ছেন (ChatGPT/Gemini ইত্যাদি), সেখান থেকেই ব্যানারটার ১০-এর মধ্যে রেটিং নিন — <b>৭ বা তার বেশি</b> হলে তবেই পোস্ট করুন। একই লিংক দুইবার দেওয়া যাবে না; অ্যাডমিন যেকোনো সময় র‍্যান্ডম চেক করবেন।</div>');
   if (pcCache.skip || !document.body.contains(box)) return;
   css();
   const mine = pcCache.t.assigned_to === state.profile.id;
@@ -161,7 +164,7 @@ async function report() {
     const tids = [...new Set((done || []).map(d => d.task_id))];
     const { data: ts } = tids.length ? await sb.from('tasks').select('id,title,assigned_to').in('id', tids) : { data: [] };
     const tm = {}; (ts || []).forEach(t => tm[t.id] = t);
-    const miss = (done || []).filter(d => !checked.has(d.id) && tm[d.task_id] && /পোস্ট|post/i.test(tm[d.task_id].title));
+    const miss = (done || []).filter(d => !checked.has(d.id) && tm[d.task_id] && /ফেসবুক পোস্ট|শিফা/.test(tm[d.task_id].title));
     const per = {}; (ch || []).filter(c => !c.ai_unavailable && !c.admin_verdict).forEach(c => { const p = per[c.user_id] = per[c.user_id] || { n: 0, s: 0 }; p.n++; p.s += c.score; });
     const nm = id => esc((ui.people[id] || {}).full_name || 'সদস্য');
     const pend = (ch || []).map((c, i) => [c, i]).filter(([c]) => c.ai_unavailable && !c.admin_verdict);

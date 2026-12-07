@@ -83,6 +83,14 @@ const RULES = `তুমি "Yaqeen Group"-এর সিনিয়র সো�
 শুধু এই JSON দাও:
 {"score":0,"verdict":"ok|fix|redo","summary":"এক লাইনে মূল কথা","banner_match":true,"caption_match":true,"good":["যা ভালো হয়েছে"],"issues":[{"severity":"high|medium|low","where":"banner|caption","text":"সমস্যা আর কীভাবে ঠিক করবে"}],"spelling":[{"wrong":"ভুল","right":"সঠিক"}],"banner_tips":["ব্যানার উন্নতির পরামর্শ"],"improved_caption":"ঠিক করা ক্যাপশন (ক্যাপশন না দিলে টপিক অনুযায়ী একটা ছোট ক্যাপশন লিখে দাও)"}`;
 
+const STRICT = `
+
+=== অফিসিয়াল পেজের পোস্ট — কড়া যাচাই (আগের যেকোনো নরম নির্দেশনার চেয়ে এগুলো অগ্রাধিকার পাবে) ===
+এই পোস্ট কোম্পানির অফিসিয়াল Facebook পেজে যাবে, তাই খুব কড়াভাবে যাচাই করো। সাধারণ বা দায়সারা ব্যানার পাস করাবে না; সন্দেহ থাকলে কম স্কোর দেবে।
+A. এক ভাষা: ব্যানারের সব লেখা একটাই ভাষায় — পুরো বাংলা বা পুরো English। হেডলাইন/বাক্যে বাংলা-English মেশানো থাকলে high issue। ব্যতিক্রম শুধু ব্র্যান্ডের নাম/লোগো, ওয়েবসাইট, ফোন, ইমেইল।
+B. AI-এর ছাপ থাকবে না: ভাঙা/বিকৃত অক্ষর (বিশেষ করে বাংলা যুক্তাক্ষর), ছবির লেখায় ভুল বানান, অস্বাভাবিক হাত-মুখ, গলে যাওয়া বস্তু, অবাস্তব চকচকে চেহারা, অতিরিক্ত গ্লো — যেকোনোটা থাকলে high issue।
+C. প্রফেশনাল ডিজাইন: পরিষ্কার লেআউট, স্পষ্ট হেডলাইন, সর্বোচ্চ ২ ধরনের ফন্ট, ভালো কনট্রাস্ট, মোবাইলে পড়া যায়, ঝকঝকে ছবি, ব্র্যান্ড স্পষ্ট। অগোছালো, সস্তা টেমপ্লেটের মতো বা দায়সারা হলে স্কোর ৬ বা কম।
+D. স্কোর: ৭ তখনই দেবে যখন একজন অভিজ্ঞ গ্রাফিক ডিজাইনার এটা অফিসিয়াল পেজে দিতে রাজি হবেন। ৯–১০ খুব কম দেবে। কোনো high issue থাকলে স্কোর সর্বোচ্চ ৫।`;
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -104,7 +112,8 @@ Deno.serve(async (req) => {
     const { count } = await admin.from("yg_post_checks").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
     if ((count || 0) >= DAILY_LIMIT) return json({ error: "আজকের চেক লিমিট শেষ (" + DAILY_LIMIT + "টা)। কাল আবার চেষ্টা করুন।" }, 429);
 
-    const prompt = RULES + "\n\n---\nটাস্ক: " + title + "\nটপিক: " + topic + "\nক্যাপশন:\n" + (caption || "(ক্যাপশন দেওয়া হয়নি)") + "\nব্যানার: " + (path ? "সাথে দেওয়া ছবি" : "(ব্যানার দেওয়া হয়নি — শুধু ক্যাপশন যাচাই করো, banner_match null)");
+    const official = /ফেসবুক পোস্ট|শিফা/.test(title);
+    const prompt = RULES + (official ? STRICT : "") + "\n\n---\nটাস্ক: " + title + "\nটপিক: " + topic + "\nক্যাপশন:\n" + (caption || "(ক্যাপশন দেওয়া হয়নি)") + "\nব্যানার: " + (path ? "সাথে দেওয়া ছবি" : "(ব্যানার দেওয়া হয়নি — শুধু ক্যাপশন যাচাই করো, banner_match null)");
     let mime = "image/jpeg", b64: string | null = null;
     if (path) {
       const { data: f, error: fe } = await admin.storage.from("proofs").download(path);
@@ -132,6 +141,7 @@ Deno.serve(async (req) => {
     }
     if (!out) return json({ error: "AI এখন ব্যস্ত বা লিমিট শেষ — কিছুক্ষণ পরে আবার চেষ্টা করুন", detail: lastErr.slice(0, 900), groq_models: GROQ_ALL, providers: { groq: !!GROQ, mistral: !!MISTRAL, gemini: !!GEM } }, 503);
     let score = Math.max(0, Math.min(10, Math.round(Number(out.score) || 0)));
+    if (official && Array.isArray(out.issues) && out.issues.some((i: any) => i && i.severity === "high")) score = Math.min(score, 5);
     const verdict = score >= 7 ? "ok" : score >= 4 ? "fix" : "redo";
     out.score = score; out.verdict = verdict;
     const { data: row } = await admin.from("yg_post_checks").insert({ user_id: user.id, task_id: b.task_id || null, item_id: b.item_id || null, topic, caption, image_path: path, model: used, score, verdict, result: out }).select("id").single();

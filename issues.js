@@ -72,7 +72,7 @@ async function fileLink(path) { try { const { data } = await sb.storage.from('pr
 
 function reportSheet() {
   is(); let cat = CATS[0];
-  sheet('<h3>🛠️ অ্যাপের সমস্যা জানান</h3><p class="mut" style="margin:0">কী সমস্যা হচ্ছে লিখুন — অ্যাডমিন দেখে সমাধান করে আপনাকে জানাবেন।</p>'
+  sheet('<h3>🛠️ অ্যাপের সমস্যা জানান</h3><p class="mut" style="margin:0">কী সমস্যা হচ্ছে লিখুন — অ্যাডমিন দেখে সমাধান করে আপনাকে জানাবেন।</p><div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#FFFBEB;border-left:3px solid #F59E0B;font-size:12.5px;line-height:1.5">ℹ️ এখানে শুধু অ্যাপের সমস্যা বা পরামর্শ জানান। ছুটি, অসুস্থতা বা পরীক্ষার কারণে না আসতে পারলে <b>ছুটি</b> অপশন থেকে আবেদন করুন; মিটিংয়ে দেরি বা মিস হলে <b>মিটিং হাজিরায়</b> কারণ লিখুন।</div>'
     + '<label>কোন ধরনের সমস্যা</label><div class="iss-cats">' + CATS.map((c, i) => '<button type="button" data-c="' + i + '" class="' + (i ? '' : 'on') + '">' + c + '</button>').join('') + '</div>'
     + '<label>সমস্যাটা লিখুন</label><textarea class="in" id="isb" maxlength="2000" placeholder="যেমন: ২৭ নভেম্বরের ৩ নম্বর টপিকটা আমাদের সার্ভিসের সাথে মিলছে না — বদলে দেওয়া যায়? / ৫ নম্বর ঘরে লিংক দিলে এরর আসছে…"></textarea>'
     + '<label>স্ক্রিনশট (ঐচ্ছিক)</label><input class="in" id="isf" type="file" accept="image/*,application/pdf">'
