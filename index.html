@@ -1677,7 +1677,7 @@ function taskForm(t) {
     ${t ? '' : `<label>রিপিট</label><select class="in" id="trp"><option value="">একবারের কাজ</option><option value="daily">🔁 প্রতিদিন</option><option value="weekly">🔁 সপ্তাহের নির্দিষ্ট দিন</option><option value="monthly">🔁 প্রতি মাসে</option></select>
     <div class="wdays" id="trwd" hidden>${['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'].map((d, i) => `<label class="wd"><input type="checkbox" value="${i}">${d}</label>`).join('')}</div>
     <div id="trmd" hidden><label>মাসের কত তারিখে (১–২৮)</label><input class="in" id="trday" type="number" min="1" max="28" value="${Math.min(28, new Date().getDate())}"></div>
-    <p class="mut" id="trnote" hidden style="margin:6px 0 0">প্রতিবার সকাল ৯টায় নিজে থেকে টাস্ক তৈরি হবে, শেষ করতে হবে রাত ৯টার মধ্যে। আজকেরটা এখনই তৈরি হবে।</p>`}
+    <p class="mut" id="trnote" hidden style="margin:6px 0 0">প্রতিবার সকাল ৯টায় নিজে থেকে টাস্ক তৈরি হবে, শেষ করতে হবে রাত ১১:৫৯-এর মধ্যে। আজকেরটা এখনই তৈরি হবে।</p>`}
     <label>Due date</label><input class="in" type="datetime-local" id="tdd" value="${local(t && t.due_date)}">
     <button class="btn" id="ts">${t ? 'Save' : 'Create task'}</button>`, (el, close) => {
     const trp = el.querySelector('#trp');
@@ -2929,7 +2929,7 @@ async function viewRepeats() {
   const el = document.getElementById('rpl'); if (!el) return;
   if (error) { el.innerHTML = `<div class="msg err">${esc(friendlyError(error))}</div>`; return; }
   const list = data || [];
-  el.innerHTML = '<p class="mut" style="margin:0 0 10px">প্রতিবার সকাল ৯টায় নিজে থেকে টাস্ক তৈরি হয়, শেষ করতে হয় রাত ৯টার মধ্যে। নতুন বানাতে + চাপুন, ফর্মে "রিপিট" বেছে নিন।</p>' + (list.length ? list.map(x => `<div class="card rp-it ${x.active ? '' : 'off'}">${avatar(personName(x.assigned_to), x.assigned_to, 40)}<div class="rt"><b>${esc(x.title)}</b><span class="mut" style="display:block;font-size:13px">${esc(personName(x.assigned_to))} · ${rpText(x)}${x.active ? '' : ' · ⏸️ বন্ধ'}</span><div class="rp-act"><button data-tg="${x.id}">${x.active ? '⏸️ বন্ধ করুন' : '▶️ চালু করুন'}</button>${isAdmin() ? `<button data-del="${x.id}">🗑️ মুছুন</button>` : ''}</div></div></div>`).join('') : '<div class="empty">এখনো কোনো রিপিট টাস্ক নেই</div>');
+  el.innerHTML = '<p class="mut" style="margin:0 0 10px">প্রতিবার সকাল ৯টায় নিজে থেকে টাস্ক তৈরি হয়, শেষ করতে হয় রাত ১১:৫৯-এর মধ্যে। নতুন বানাতে + চাপুন, ফর্মে "রিপিট" বেছে নিন।</p>' + (list.length ? list.map(x => `<div class="card rp-it ${x.active ? '' : 'off'}">${avatar(personName(x.assigned_to), x.assigned_to, 40)}<div class="rt"><b>${esc(x.title)}</b><span class="mut" style="display:block;font-size:13px">${esc(personName(x.assigned_to))} · ${rpText(x)}${x.active ? '' : ' · ⏸️ বন্ধ'}</span><div class="rp-act"><button data-tg="${x.id}">${x.active ? '⏸️ বন্ধ করুন' : '▶️ চালু করুন'}</button>${isAdmin() ? `<button data-del="${x.id}">🗑️ মুছুন</button>` : ''}</div></div></div>`).join('') : '<div class="empty">এখনো কোনো রিপিট টাস্ক নেই</div>');
   el.querySelectorAll('[data-tg]').forEach(b => b.onclick = async () => { const x = list.find(y => y.id === b.dataset.tg); const { error: e } = await sb.from('yg_task_templates').update({ active: !x.active }).eq('id', x.id); if (e) return toast(friendlyError(e)); toast(x.active ? 'বন্ধ করা হয়েছে' : 'চালু করা হয়েছে ✓'); viewRepeats(); });
   el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('এই রিপিট টাস্কটা মুছে ফেলবেন? আগের দিনের টাস্কগুলো থেকে যাবে।')) return; const { error: e } = await sb.from('yg_task_templates').delete().eq('id', b.dataset.del); if (e) return toast(friendlyError(e)); toast('মুছে ফেলা হয়েছে'); viewRepeats(); });
 }
@@ -3208,7 +3208,7 @@ window.viewPerfTeam = viewPerfTeam;
   };
 }
 </script>
-<script src="i18n.js?v=9"></script>
+<script src="i18n.js?v=10"></script>
 <script src="targets.js?v=7"></script>
 <script src="ux.js?v=2"></script>
 <script src="fame.js?v=2"></script>
@@ -3222,7 +3222,7 @@ window.viewPerfTeam = viewPerfTeam;
 <script src="crmstaff.js?v=1"></script>
 <script src="look.js?v=3"></script>
 <script src="fb.js?v=1"></script>
-<script src="team.js?v=10"></script>
+<script src="team.js?v=11"></script>
 <script src="goals.js?v=4"></script>
 <script src="gpt.js?v=2"></script>
 <script src="callui.js?v=6"></script>
