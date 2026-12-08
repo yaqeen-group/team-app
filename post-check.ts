@@ -91,6 +91,17 @@ A. এক ভাষা: ব্যানারের সব লেখা এক�
 B. AI-এর ছাপ থাকবে না: ভাঙা/বিকৃত অক্ষর (বিশেষ করে বাংলা যুক্তাক্ষর), ছবির লেখায় ভুল বানান, অস্বাভাবিক হাত-মুখ, গলে যাওয়া বস্তু, অবাস্তব চকচকে চেহারা, অতিরিক্ত গ্লো — যেকোনোটা থাকলে high issue।
 C. প্রফেশনাল ডিজাইন: পরিষ্কার লেআউট, স্পষ্ট হেডলাইন, সর্বোচ্চ ২ ধরনের ফন্ট, ভালো কনট্রাস্ট, মোবাইলে পড়া যায়, ঝকঝকে ছবি, ব্র্যান্ড স্পষ্ট। অগোছালো, সস্তা টেমপ্লেটের মতো বা দায়সারা হলে স্কোর ৬ বা কম।
 D. স্কোর: ৭ তখনই দেবে যখন একজন অভিজ্ঞ গ্রাফিক ডিজাইনার এটা অফিসিয়াল পেজে দিতে রাজি হবেন। ৯–১০ খুব কম দেবে। কোনো high issue থাকলে স্কোর সর্বোচ্চ ৫।`;
+const HONEST = `
+
+=== সত্যতার নিয়ম (সবচেয়ে গুরুত্বপূর্ণ) ===
+- শুধু সেই সমস্যাই লিখবে যা ছবিতে বা ক্যাপশনে তুমি নিজের চোখে স্পষ্ট দেখছ। অনুমান বা সন্দেহ থেকে কোনো issue লিখবে না।
+- "লেখা কেটে গেছে / cropped" তখনই বলবে যখন অক্ষর সত্যিই ছবির কিনারায় এসে অর্ধেক কাটা। পুরো শব্দ পড়া গেলে সেটা cropped না।
+- দুটো লেখা/নম্বর "মিলছে না" বলার আগে দুটোই হুবহু উদ্ধৃত করো; হুবহু এক হলে সেটা সমস্যা না।
+- প্রতিটা high issue-তে ছবির ঠিক কোন লেখা/অংশ নিয়ে সমস্যা, সেটা উদ্ধৃতিসহ লিখবে।`;
+const VERIFY = `তুমি একজন কঠোর কিন্তু সৎ যাচাইকারী। আরেকটি AI নিচের ব্যানার ও ক্যাপশন দেখে কিছু সমস্যা বলেছে — এর মধ্যে কিছু ভুল (hallucination) হতে পারে।
+ছবিটা খুব মনোযোগ দিয়ে, প্রতিটা লেখা পড়ে দেখো। প্রতিটা সমস্যার জন্য বলো সেটা সত্যিই ছবিতে/ক্যাপশনে স্পষ্টভাবে আছে কিনা (real=true/false)। লেখা পুরোপুরি পড়া গেলে "কেটে গেছে" দাবি false। দুইটা নম্বর/লেখা হুবহু এক হলে "মিলছে না" দাবি false।
+তারপর শুধু সত্যিকারের সমস্যাগুলো বিবেচনা করে ব্যানার+ক্যাপশনকে ১০-এর মধ্যে নতুন স্কোর দাও (৭ = অফিসিয়াল পেজে দেওয়ার মতো)।
+শুধু এই JSON দেবে: {"checks":[{"n":1,"real":true,"why":"এক লাইনে কারণ"}],"score":0}`;
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -112,8 +123,31 @@ Deno.serve(async (req) => {
     const { count } = await admin.from("yg_post_checks").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
     if ((count || 0) >= DAILY_LIMIT) return json({ error: "আজকের চেক লিমিট শেষ (" + DAILY_LIMIT + "টা)। কাল আবার চেষ্টা করুন।" }, 429);
 
+    // max 3 real AI checks per post slot — after that the banner goes straight to admin review (saves the daily AI limit)
+    if (b.item_id && path) {
+      const { count: tried } = await admin.from("yg_post_checks").select("id", { count: "exact", head: true }).eq("item_id", b.item_id).eq("ai_unavailable", false);
+      if ((tried || 0) >= 3) {
+        const note = { ai_unavailable: true, max_tries: true, summary: "এই পোস্টে ৩ বার AI চেক হয়ে গেছে — ব্যানার এখন অ্যাডমিনের রিভিউতে গেছে", issues: [] };
+        const { data: row } = await admin.from("yg_post_checks").insert({ user_id: user.id, task_id: b.task_id || null, item_id: b.item_id, topic, caption, image_path: path, model: "none", score: 0, verdict: "redo", result: note, ai_unavailable: true }).select("id").single();
+        return json({ id: row && row.id, model: "none", score: 0, verdict: "redo", ...note });
+      }
+    }
     const official = /ফেসবুক পোস্ট|শিফা/.test(title);
-    const prompt = RULES + (official ? STRICT : "") + "\n\n---\nটাস্ক: " + title + "\nটপিক: " + topic + "\nক্যাপশন:\n" + (caption || "(ক্যাপশন দেওয়া হয়নি)") + "\nব্যানার: " + (path ? "সাথে দেওয়া ছবি" : "(ব্যানার দেওয়া হয়নি — শুধু ক্যাপশন যাচাই করো, banner_match null)");
+    // learning from the admin: past AI mistakes the admin corrected are shown to the AI as "do not repeat"
+    let LESSONS = "";
+    try {
+      const { data: fp } = await admin.from("yg_post_checks").select("result,admin_note").eq("admin_verdict", "approved").eq("ai_unavailable", false).lt("score", 7).order("reviewed_at", { ascending: false }).limit(8);
+      const { data: fn } = await admin.from("yg_post_checks").select("admin_note").eq("admin_verdict", "rejected").not("admin_note", "is", null).order("reviewed_at", { ascending: false }).limit(6);
+      const wrong: string[] = [];
+      (fp || []).forEach((r: any) => {
+        const hi = (r.result && Array.isArray(r.result.issues) ? r.result.issues : []).filter((i: any) => i && i.severity !== "low").map((i: any) => String(i.text || "").slice(0, 160));
+        if (hi.length) wrong.push("- ভুল দাবি: " + hi.slice(0, 2).join(" / ") + (r.admin_note ? " → অ্যাডমিন: " + String(r.admin_note).slice(0, 160) : ""));
+      });
+      const missed = (fn || []).map((r: any) => "- " + String(r.admin_note).slice(0, 200)).filter((x: string) => x.length > 3);
+      if (wrong.length) LESSONS += "\n\n=== আগের ভুল থেকে শেখো: নিচের দাবিগুলো তুমি আগে করেছিলে, কিন্তু অ্যাডমিন ছবি দেখে ব্যানারটা ঠিক বলে পাস করিয়েছেন (দাবিগুলো ভুল ছিল)। এমন দাবি আবার করবে না, যদি না ছবিতে একদম স্পষ্ট দেখো ===\n" + wrong.join("\n");
+      if (missed.length) LESSONS += "\n\n=== অ্যাডমিন যেসব সত্যিকারের সমস্যার কারণে ব্যানার বাতিল করেছেন — এগুলো খেয়াল রাখবে ===\n" + missed.join("\n");
+    } catch (_) {}
+    const prompt = RULES + (official ? STRICT : "") + HONEST + LESSONS + "\n\n---\nটাস্ক: " + title + "\nটপিক: " + topic + "\nক্যাপশন:\n" + (caption || "(ক্যাপশন দেওয়া হয়নি)") + "\nব্যানার: " + (path ? "সাথে দেওয়া ছবি" : "(ব্যানার দেওয়া হয়নি — শুধু ক্যাপশন যাচাই করো, banner_match null)");
     let mime = "image/jpeg", b64: string | null = null;
     if (path) {
       const { data: f, error: fe } = await admin.storage.from("proofs").download(path);
@@ -128,6 +162,7 @@ Deno.serve(async (req) => {
     if (GEM) tries.push(() => gemini(GEM!, prompt, mime, b64));
     if (OR) for (const m of await orModels(OR)) tries.push(() => openaiStyle("https://openrouter.ai/api/v1/chat/completions", OR!, m, prompt, img, false));
     let out: any = null, used = "", lastErr = "";
+    const parse = (t: string) => { const tx = t.trim().replace(/^```(json)?/, "").replace(/```$/, "").trim(); return JSON.parse(tx.slice(tx.indexOf("{"), tx.lastIndexOf("}") + 1)); };
     for (const t of tries) {
       const t1 = Date.now(); let a: Att; try { a = await t(); } catch (e) { lastErr += " | " + String(e).slice(0, 120) + " (" + (Date.now() - t1) + "ms)"; continue; }
       if (!a.ok) a.err += " (" + (Date.now() - t1) + "ms)";
@@ -141,7 +176,30 @@ Deno.serve(async (req) => {
     }
     if (!out) return json({ error: "AI এখন ব্যস্ত বা লিমিট শেষ — কিছুক্ষণ পরে আবার চেষ্টা করুন", detail: lastErr.slice(0, 900), groq_models: GROQ_ALL, providers: { groq: !!GROQ, mistral: !!MISTRAL, gemini: !!GEM } }, 503);
     let score = Math.max(0, Math.min(10, Math.round(Number(out.score) || 0)));
-    if (official && Array.isArray(out.issues) && out.issues.some((i: any) => i && i.severity === "high")) score = Math.min(score, 5);
+    // second look: when the post would fail, a verifier re-checks each claimed issue against the image and drops hallucinated ones
+    const claimed = Array.isArray(out.issues) ? out.issues.filter((i: any) => i && (i.severity === "high" || i.severity === "medium")) : [];
+    if (score < 7 && claimed.length) {
+      const vp = VERIFY + "\n\n---\nটাস্ক: " + title + "\nটপিক: " + topic + "\nক্যাপশন:\n" + (caption || "(নেই)") + "\n\nদাবি করা সমস্যা:\n" + claimed.map((i: any, k: number) => (k + 1) + ". [" + i.severity + "] " + String(i.text || "").slice(0, 400)).join("\n");
+      const vTries: (() => Promise<Att>)[] = [];
+      if (GROQ) for (const m of await groqModels(GROQ)) vTries.push(() => openaiStyle("https://api.groq.com/openai/v1/chat/completions", GROQ!, m, vp, img, false));
+      if (GEM) vTries.push(() => gemini(GEM!, vp, mime, b64));
+      if (OR) for (const m of (await orModels(OR)).slice(0, 3)) vTries.push(() => openaiStyle("https://openrouter.ai/api/v1/chat/completions", OR!, m, vp, img, false));
+      for (const t of vTries) {
+        let a: Att; try { a = await t(); } catch (_) { continue; }
+        if (!a.ok) continue;
+        let v: any; try { v = parse(a.text); } catch (_) { continue; }
+        if (!v || !Array.isArray(v.checks)) continue;
+        const fake = new Set<number>(); v.checks.forEach((c: any) => { if (c && c.real === false && Number(c.n) >= 1) fake.add(Number(c.n) - 1); });
+        const drop = new Set(claimed.filter((_: any, k: number) => fake.has(k)));
+        out.issues = out.issues.filter((i: any) => !drop.has(i));
+        out.verified = { by: a.model, removed: drop.size, claimed: claimed.length };
+        const vs = Number(v.score);
+        if (drop.size && Number.isFinite(vs)) score = Math.max(score, Math.max(0, Math.min(10, Math.round(vs))));
+        if (drop.size && !out.issues.some((i: any) => i && i.severity === "high") && score < 7 && claimed.filter((i: any) => i.severity === "high").length) score = Math.max(score, 7);
+        break;
+      }
+    }
+    if (official && Array.isArray(out.issues) && out.issues.filter((i: any) => i && i.severity === "high").length >= 2) score = Math.min(score, 6);
     const verdict = score >= 7 ? "ok" : score >= 4 ? "fix" : "redo";
     out.score = score; out.verdict = verdict;
     const { data: row } = await admin.from("yg_post_checks").insert({ user_id: user.id, task_id: b.task_id || null, item_id: b.item_id || null, topic, caption, image_path: path, model: used, score, verdict, result: out }).select("id").single();
