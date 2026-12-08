@@ -146,7 +146,7 @@ joinCall = async function (channel, kind, title) {
     const tk = await getCallToken(channel);
     client.on('token-privilege-will-expire', async () => { try { const r = await getCallToken(channel); await client.renewToken(r.token); } catch (e) {} });
     await client.join(tk.appId, channel, tk.token, tk.uid);
-    call.mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: false, encoderConfig: 'speech_standard' });
+    call.mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true, encoderConfig: 'speech_standard' });
     if (cu.micOff) await call.mic.setMuted(true);
     if (cu.grp) setTimeout(() => toast('🔇 মাইক বন্ধ রেখে যোগ দিয়েছেন — কথা বলার সময় 🎤 চাপুন, শেষে আবার বন্ধ করুন। এতে কথা দুইবার শোনা যায় না।'), 1200);
     const tracks = [call.mic];
@@ -154,6 +154,14 @@ joinCall = async function (channel, kind, title) {
     await client.publish(tracks);
     call.start = Date.now();
     paintBtns();
+    let egHold = 0, egLvl = -1;
+    call.echoGuard = setInterval(() => {
+      if (!call.mic || cu.micOff) return;
+      let lvl = 0; Object.values(call.remotes).forEach(r => { try { const t = r.user && r.user.audioTrack; if (t) lvl = Math.max(lvl, t.getVolumeLevel() || 0); } catch (e) {} });
+      const now = Date.now(); if (lvl > 0.06) egHold = now + 450;
+      const want = now < egHold ? (cuVol > 100 ? 5 : 40) : 100;
+      if (want !== egLvl) { egLvl = want; try { call.mic.setVolume(want); } catch (e) {} }
+    }, 100);
     call.timer = setInterval(() => {
       const t = Math.floor((Date.now() - call.start) / 1000);
       const el = document.getElementById('ctime'); if (el && Object.keys(call.remotes).length) el.textContent = fmt(t);
@@ -192,7 +200,7 @@ drawCallGrid = function () {
 };
 
 const _leave = leaveCall;
-leaveCall = async function (silent) { const cv = document.getElementById('cuvol'); if (cv) cv.remove(); const p = document.getElementById('uxcallpill'); if (p) p.hidden = true; return _leave(silent === true); };
+leaveCall = async function (silent) { clearInterval(call.echoGuard); call.echoGuard = null; const cv = document.getElementById('cuvol'); if (cv) cv.remove(); const p = document.getElementById('uxcallpill'); if (p) p.hidden = true; return _leave(silent === true); };
 }
 
 /* 🔔 Ringtone for incoming calls (phone-style double ring, loops until answered/declined) */
