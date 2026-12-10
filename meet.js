@@ -95,7 +95,7 @@ window.viewMeetings = viewMeetings;
 const OD_PFX = '⚠️ দেরির কারণ / আপডেট: ';
 async function odLoad() {
   const me = state.profile.id;
-  const { data: ts } = await sb.from('tasks').select('id,title,due_date,status,created_by').eq('assigned_to', me).not('status', 'in', '("completed","under_review")').lt('due_date', new Date().toISOString()).order('due_date');
+  const { data: ts } = await sb.from('tasks').select('id,title,due_date,status,created_by,assigned_to').eq('assigned_to', me).not('status', 'in', '("completed","under_review")').lt('due_date', new Date().toISOString()).order('due_date');
   const list = ts || [];
   let said = {};
   if (list.length) {
@@ -106,6 +106,7 @@ async function odLoad() {
   return { list, said };
 }
 async function viewOverdue() {
+  if ((typeof isAdmin === 'function' && isAdmin()) || (state.profile && state.profile.observer)) return viewOverdueTeam();
   cleanupChannels();
   $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>⚠️ ডেডলাইন পার হওয়া কাজ</h1></div><div class="pad" id="odb" style="padding-top:8px"><div class="cen"><div class="spin dark"></div></div></div>';
   document.getElementById('bk').onclick = () => go('home');
@@ -127,6 +128,31 @@ async function viewOverdue() {
     if (error) { b.disabled = false; return toast(friendlyError(error)); }
     toast('পাঠানো হয়েছে ✓'); viewOverdue();
   });
+}
+/* admin / observer: the whole team's overdue tasks (the home counter counts the team) */
+async function viewOverdueTeam() {
+  cleanupChannels();
+  $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>⏰ টিমের সময় পার হওয়া কাজ</h1></div><div class="pad" id="odb" style="padding-top:8px"><div class="cen"><div class="spin dark"></div></div></div>';
+  document.getElementById('bk').onclick = () => go('home');
+  await loadPeople();
+  const { data: ts, error } = await sb.from('tasks').select('id,title,due_date,status,assigned_to').not('status', 'in', '("completed","under_review")').lt('due_date', new Date().toISOString()).order('due_date').limit(200);
+  const box = document.getElementById('odb'); if (!box) return;
+  if (error) { box.innerHTML = '<div class="msg err">' + esc(friendlyError(error)) + '</div>'; return; }
+  const list = ts || [];
+  if (!list.length) { box.innerHTML = '<div class="empty">🎉 টিমের কোনো কাজ ডেডলাইন পার হয়নি</div>'; return; }
+  const ids = list.map(t => t.id);
+  const [{ data: its }, { data: us }] = await Promise.all([
+    sb.from('yg_task_items').select('task_id,done').in('task_id', ids).limit(5000),
+    sb.from('task_updates').select('task_id,comment,created_at').in('task_id', ids).like('comment', '⚠️ দেরির কারণ%').order('created_at', { ascending: false })]);
+  const IT = {}; (its || []).forEach(i => { const x = IT[i.task_id] = IT[i.task_id] || [0, 0]; x[1]++; if (i.done) x[0]++; });
+  const RS = {}; (us || []).forEach(u => { if (!RS[u.task_id]) RS[u.task_id] = u; });
+  const nm = id => (ui.people[id] && ui.people[id].full_name) || 'অজানা';
+  const ago = d => { const h = Math.floor((Date.now() - Date.parse(d)) / 3600000); return h < 24 ? tgN(h) + ' ঘণ্টা' : tgN(Math.floor(h / 24)) + ' দিন'; };
+  const by = {}; list.forEach(t => (by[t.assigned_to] = by[t.assigned_to] || []).push(t));
+  box.innerHTML = '<div class="mut" style="font-size:12.5px">মোট ' + tgN(list.length) + 'টা কাজের ডেডলাইন পার হয়েছে। কাজে চাপ দিলে খুলে দেখতে পারবেন।</div>'
+    + Object.keys(by).sort((a, b) => by[b].length - by[a].length).map(u => '<div class="sec" style="margin-top:12px">👤 ' + esc(nm(u)) + ' — ' + tgN(by[u].length) + 'টা</div>'
+      + by[u].map(t => { const p = IT[t.id], r = RS[t.id]; return '<button class="card" data-open="' + t.id + '" style="width:100%;text-align:left;margin-top:8px;border:1.5px solid #fca5a5"><b>' + esc(t.title) + '</b><div class="mut" style="font-size:12px;margin-top:2px">ডেডলাইন ছিল ' + tgDate(new Date(Date.parse(t.due_date) + 6 * 3600000).toISOString().slice(0, 10)) + ' · ' + ago(t.due_date) + ' পার' + (p ? ' · ☑️ ' + tgN(p[0]) + '/' + tgN(p[1]) + ' ঘর' : '') + '</div>' + (r ? '<div style="font-size:12.5px;margin-top:6px;background:#f6f8fb;border-radius:8px;padding:6px 8px">💬 ' + esc(r.comment.replace(OD_PFX, '')) + '</div>' : '') + '</button>'; }).join('')).join('');
+  box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => viewTask(b.dataset.open));
 }
 window.viewOverdue = viewOverdue;
 const _hdlM = handleDeepLink;

@@ -1,6 +1,6 @@
 /* 📜 show-cause letters: admin issues → member replies with PDF/image → only admins (and the member) can see */
 {
-const SC_ST = { pending: ['⏳', 'জবাব বাকি', '#d97706'], submitted: ['📩', 'জবাব জমা হয়েছে', '#2563eb'], closed: ['✅', 'নিষ্পত্তি হয়েছে', '#16a34a'] };
+const SC_ST = { pending: ['⏳', 'জবাব বাকি', '#d97706'], submitted: ['📩', 'জবাব জমা হয়েছে', '#2563eb'], closed: ['✅', 'নিষ্পত্তি হয়েছে', '#16a34a'], withdrawn: ['↩️', 'প্রত্যাহার করা হয়েছে', '#64748b'] };
 const scMe = () => state.profile && state.profile.id;
 const scDT = d => new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
 const scNm = u => (ui.people && ui.people[u] && ui.people[u].full_name) || 'সদস্য';
@@ -64,12 +64,25 @@ async function viewShowcause() {
     }
     if (!adm && s.status === 'pending') h += '<button class="btn" data-rep="' + s.id + '">📩 জবাব জমা দিন (PDF / ছবি)</button>';
     if (adm && s.status === 'submitted') h += '<button class="btn ghost" data-close="' + s.id + '" style="margin-top:8px">✅ নিষ্পত্তি (Close) করুন</button>';
+    if (adm && (s.status === 'pending' || s.status === 'submitted')) h += '<div class="two" style="margin-top:8px">' + (s.status === 'pending' ? '<button class="btn ghost" data-ext="' + s.id + '" style="margin-top:0;padding:9px">⏳ সময় বাড়ান</button>' : '<span></span>') + '<button class="btn ghost" data-wd="' + s.id + '" style="margin-top:0;padding:9px;color:#dc2626">↩️ প্রত্যাহার (মওকুফ)</button></div>';
     return h + '</div>';
   };
   box.innerHTML = (adm ? '<button class="btn" id="scnew" style="margin-top:0">➕ নতুন শোকজ পাঠান</button><div class="mut" style="font-size:12px;margin-top:6px">জবাব দেখতে পারবেন শুধু অ্যাডমিন ও যিনি জমা দিয়েছেন। সময়মতো জমা না দিলে −৫ শৃঙ্খলা পয়েন্ট।</div>' : '<div class="mut" style="font-size:12px">শোকজের জবাব শুধু অ্যাডমিন দেখবেন। নির্ধারিত সময়ের মধ্যে জমা না দিলে −৫ শৃঙ্খলা পয়েন্ট কাটা যাবে।</div>')
     + (list.length ? list.map(card).join('') : '<div class="empty">কোনো শোকজ নেই</div>');
   const nb = document.getElementById('scnew'); if (nb) nb.onclick = scIssueSheet;
   box.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => scReplySheet(list.find(x => x.id === b.dataset.rep)));
+  box.querySelectorAll('[data-wd]').forEach(b => b.onclick = async () => {
+    const note = prompt('শোকজটা প্রত্যাহার করবেন? এর জন্য কোনো পয়েন্ট কাটা হবে না (কাটা হয়ে থাকলে ফেরত যাবে)।\nকারণ লিখুন (ঐচ্ছিক):', '');
+    if (note === null) return;
+    const { error: e } = await sb.rpc('yg_sc_withdraw', { p_id: b.dataset.wd, p_note: note.trim() || null }); if (e) return toast(friendlyError(e));
+    toast('শোকজ প্রত্যাহার করা হয়েছে ✓'); viewShowcause();
+  });
+  box.querySelectorAll('[data-ext]').forEach(b => b.onclick = async () => {
+    const h = prompt('জবাবের সময় কত ঘণ্টা বাড়াবেন? (১–১৬৮)', '24'); if (h === null) return;
+    const n = parseInt(String(h).replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)), 10); if (!(n >= 1)) return toast('সঠিক ঘণ্টা লিখুন');
+    const { error: e } = await sb.rpc('yg_sc_extend', { p_id: b.dataset.ext, p_hours: n }); if (e) return toast(friendlyError(e));
+    toast('সময় বাড়ানো হয়েছে ✓ — সদস্য নোটিফিকেশন পাবেন'); viewShowcause();
+  });
   box.querySelectorAll('[data-close]').forEach(b => b.onclick = async () => {
     if (!confirm('এই শোকজটা নিষ্পত্তি হয়েছে হিসেবে চিহ্নিত করবেন?')) return;
     const { error: e } = await sb.rpc('yg_sc_close', { p_id: b.dataset.close }); if (e) return toast(friendlyError(e));
