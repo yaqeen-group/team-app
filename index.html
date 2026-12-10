@@ -802,7 +802,7 @@ function linkify(t) {
 const todayDhaka = () => new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
 
 async function loadPeople() {
-  const { data } = await sb.from('profiles').select('id,full_name,designation,company_id,department_id,role,status,last_seen,phone,email,avatar_url,work_mode,observer,daily_report,shifts,att_start').eq('status', 'active');
+  const { data } = await sb.from('profiles').select('id,full_name,designation,company_id,department_id,role,status,last_seen,phone,email,avatar_url,work_mode,observer,daily_report,shifts,att_start,no_salah').eq('status', 'active');
   ui.people = {}; (data || []).forEach(p => ui.people[p.id] = p);
   try { const { data: lv } = await sb.rpc('yg_levels'); ui.levels = {}; (lv || []).forEach(l => ui.levels[l.user_id] = l); } catch (e) { ui.levels = ui.levels || {}; } try { Object.values(ui.people || {}).forEach(p => { if (p.observer) ui.levels[p.id] = Object.assign({}, ui.levels[p.id] || {}, { level: 'master' }); }); if (state.profile && state.profile.observer) ui.levels[state.profile.id] = Object.assign({}, ui.levels[state.profile.id] || {}, { level: 'master' }); } catch (e) {}
 }
@@ -2388,7 +2388,7 @@ async function viewSalahAdmin(date) {
 function salahReportData(date, logs) {
   const byKey = {}; logs.forEach(l => byKey[l.user_id + '|' + l.log_date] = l);
   const days7 = [...Array(7)].map((_, i) => new Date(new Date(date + 'T00:00:00Z').getTime() - (6 - i) * 86400000).toISOString().slice(0, 10));
-  const people = Object.values(ui.people).sort((a, b) => a.full_name.localeCompare(b.full_name)).map(p => {
+  const people = Object.values(ui.people).filter(p => !p.no_salah).sort((a, b) => a.full_name.localeCompare(b.full_name)).map(p => {
     const l = byKey[p.id + '|' + date];
     return { p, log: l || null, n: salahCount(l), week: days7.filter(d => salahCount(byKey[p.id + '|' + d]) === 5).length };
   });
@@ -2442,7 +2442,7 @@ const _vhSalah = viewHome;
 viewHome = async function () {
   const pr = _vhSalah();
   const grid = document.querySelector('.qgrid');
-  if (grid) {
+  if (grid && !(state.profile && state.profile.no_salah)) {
     grid.insertAdjacentHTML('beforebegin', '<button class="scard" id="scard"><span class="sic2">🕌</span><div class="rt"><b>আজকের নামাজ</b><span id="scsub">লোড হচ্ছে…</span></div><span class="scnt" id="scnt">–/৫</span></button>');
     document.getElementById('scard').onclick = viewSalah;
     salahLog(salahToday()).then(l => {
@@ -2458,7 +2458,7 @@ viewHome = async function () {
 const _vmSalah = viewMenu;
 viewMenu = function () {
   _vmSalah();
-  const t = document.querySelector('.tiles'); if (!t) return;
+  const t = document.querySelector('.tiles'); if (!t || (state.profile && state.profile.no_salah)) return;
   t.insertAdjacentHTML('afterbegin', '<button class="tile" id="m-sal"><span class="ic">🕌</span><b>নামাজ</b><small>পাঁচ ওয়াক্তের হিসাব</small></button>');
   document.getElementById('m-sal').onclick = viewSalah;
 };
