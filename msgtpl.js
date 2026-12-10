@@ -27,9 +27,9 @@ async function viewMsgTemplates() {
     else if (!list.length) h += '<div class="empty">কিছু পাওয়া যায়নি</div>';
     let last = '';
     list.forEach(x => {
-      if (x.step !== last) { h += '<div class="mt-step">' + esc(x.step) + '</div>'; last = x.step; }
+      if (x.step !== last) { h += '<div class="mt-step" data-noi18n="1">' + esc(x.step) + '</div>'; last = x.step; }
       h += '<div class="mt-card"><div class="mt-hd">' + (x.code ? '<span class="mt-code">' + esc(x.code) + '</span>' : '') + (x.note ? '<span class="mt-lang">' + esc(x.note) + '</span>' : '') + '</div>'
-        + '<div class="mt-body">' + mtEsc(x.body) + '</div>'
+        + '<div class="mt-body" data-noi18n="1">' + mtEsc(x.body) + '</div>'
         + '<div class="mt-act"><button class="mt-cp" data-cp="' + x.id + '">📋 কপি</button><button class="mt-wa" data-wa="' + x.id + '">WhatsApp-এ পাঠান</button>' + (adm ? '<button class="mt-ed" data-ed="' + x.id + '" title="এডিট">✏️</button>' : '') + '</div></div>';
     });
     box.innerHTML = h;
