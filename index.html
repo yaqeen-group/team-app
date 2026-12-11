@@ -2811,12 +2811,15 @@ async function viewLeave() {
   el.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { if (!confirm('আবেদনটা বাতিল করবেন?')) return; const { error } = await sb.from('leave_requests').update({ status: 'cancelled' }).eq('id', b.dataset.cancel); if (error) return toast(friendlyError(error)); toast('বাতিল করা হয়েছে'); viewLeave(); });
   el.querySelectorAll('[data-decide]').forEach(b => b.onclick = () => decideLeave(list.find(l => l.id === b.dataset.id), b.dataset.decide));
 }
+const LV_SCOPE = [['full', '🗓️ পুরো দিন'], ['morning', '🌅 শুধু সকালের মিটিং'], ['night', '🌙 শুধু রাতের মিটিং'], ['hours', '⏱️ নির্দিষ্ট কয়েক ঘণ্টা']];
+const lvT = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return bnNum(h % 12 || 12) + ':' + String(m).padStart(2, '0').replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) + (h < 12 ? ' AM' : ' PM'); };
+const lvScopeTxt = l => { const s = l.scope || 'full'; return s === 'hours' ? '⏱️ ' + lvT(l.from_time) + ' – ' + lvT(l.to_time) : (LV_SCOPE.find(x => x[0] === s) || LV_SCOPE[0])[1]; };
 function leaveCard(l, showName) {
   const [ti, tl] = LEAVE_TYPES[l.leave_type] || ['📝', l.leave_type], [si, sl, sc] = LSTATUS[l.status];
   const n = daysBetween(l.start_date, l.end_date);
   return `<div class="card lcard"><div class="row" style="align-items:flex-start">${showName ? avatar(personName(l.user_id), l.user_id, 40) : `<span class="lic">${ti}</span>`}<div class="rt">
       ${showName ? `<b>${esc(personName(l.user_id))}</b><span>${ti} ${tl}</span>` : `<b>${tl}</b>`}
-      <span>📅 ${fmtDate(l.start_date)}${n > 1 ? ' → ' + fmtDate(l.end_date) : ''} · ${bnNum(n)} দিন</span></div><span class="lst ${sc}">${si} ${sl}</span></div>
+      <span>📅 ${fmtDate(l.start_date)}${n > 1 ? ' → ' + fmtDate(l.end_date) : ''} · ${bnNum(n)} দিন · ${lvScopeTxt(l)}</span></div><span class="lst ${sc}">${si} ${sl}</span></div>
     <div class="lq"><b>কী সমস্যা / কেন ছুটি লাগবে:</b> ${esc(l.reason)}</div>
     <div class="ltags"><span class="${l.urgency}">${l.urgency === 'urgent' ? '🚨' : l.urgency === 'important' ? '❗' : '🟢'} ${URGENCY[l.urgency]}</span>${l.may_extend ? '<span>⏳ ছুটি বাড়তে পারে</span>' : ''}${l.handover ? `<span>🤝 কাজ সামলাবে: ${esc(l.handover)}</span>` : ''}${l.doc_link ? `<a href="${esc(l.doc_link)}" target="_blank" rel="noopener">📎 ডকুমেন্ট</a>` : ''}</div>
     ${l.admin_note ? `<div class="msg ${l.status === 'approved' ? 'ok' : 'info'}" style="margin-top:8px;font-size:13px">💬 অ্যাডমিন: ${esc(l.admin_note)}</div>` : ''}
@@ -2831,21 +2834,31 @@ function leaveForm() {
     <label>১. কী ধরনের ছুটি?</label><div class="lchips" id="lt">${Object.entries(LEAVE_TYPES).map(([k, [i, l]]) => `<button class="lchip ${k === type ? 'on' : ''}" data-v="${k}">${i} ${l}</button>`).join('')}</div>
     <label>২. কী সমস্যা? কেন ছুটি লাগবে? *</label><textarea class="in" id="lr" maxlength="2000" placeholder="যেমন: গতকাল রাত থেকে জ্বর, ডাক্তার বিশ্রাম নিতে বলেছেন" style="min-height:84px"></textarea>
     <div class="two" style="margin-top:0"><div style="flex:1"><label>৩. কবে থেকে</label><input class="in" type="date" id="ls" value="${today}" min="${dateAdd(today, -7)}"></div><div style="flex:1"><label>কবে পর্যন্ত</label><input class="in" type="date" id="le" value="${today}" min="${dateAdd(today, -7)}"></div></div>
+    <label>কতক্ষণের ছুটি? *</label><div class="lchips" id="lsc">${LV_SCOPE.map(([k, l]) => `<button class="lchip ${k === 'full' ? 'on' : ''}" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="two" id="lhrs" style="margin-top:0;display:none"><div style="flex:1"><label>কখন থেকে</label><input class="in" type="time" id="lft" value="10:00"></div><div style="flex:1"><label>কখন পর্যন্ত</label><input class="in" type="time" id="ltt" value="13:00"></div></div>
+    <div class="mut" id="lsum" style="font-size:12.5px;margin-top:6px"></div>
     <label>৪. কতটা জরুরি?</label><div class="lchips" id="lu">${Object.entries(URGENCY).map(([k, l]) => `<button class="lchip ${k === urg ? 'on' : ''}" data-v="${k}">${k === 'urgent' ? '🚨' : k === 'important' ? '❗' : '🟢'} ${l}</button>`).join('')}</div>
     <label class="check"><input type="checkbox" id="lx"> ৫. প্রয়োজনে ছুটি আরও বাড়তে পারে</label>
     <label>৬. আপনার কাজ কে সামলাবে? (ঐচ্ছিক)</label><input class="in" id="lh" maxlength="300" placeholder="যেমন: রহিম ভাই ক্লায়েন্ট ফলো-আপ দেখবেন">
     <label>৭. ডাক্তারের কাগজ বা ডকুমেন্ট (Drive লিংক, ঐচ্ছিক)</label><input class="in" id="ld" maxlength="500" placeholder="https://drive.google.com/…">
     <button class="btn" id="lsend">আবেদন পাঠান</button>`, (el, close) => {
     const pick = (id, set) => el.querySelectorAll(`#${id} .lchip`).forEach(b => b.onclick = () => { el.querySelectorAll(`#${id} .lchip`).forEach(x => x.classList.remove('on')); b.classList.add('on'); set(b.dataset.v); });
-    pick('lt', v => type = v); pick('lu', v => urg = v);
-    el.querySelector('#ls').onchange = e => { const le = el.querySelector('#le'); if (le.value < e.target.value) le.value = e.target.value; };
+    let scope = 'full';
+    const sum = () => { const s = el.querySelector('#ls').value, e = el.querySelector('#le').value, n = s && e && e >= s ? daysBetween(s, e) : 0; let t = '';
+      if (scope === 'hours') { const a = el.querySelector('#lft').value, b = el.querySelector('#ltt').value; const m = a && b ? (parseInt(b) * 60 + parseInt(b.slice(3))) - (parseInt(a) * 60 + parseInt(a.slice(3))) : 0; t = m > 0 ? bnNum(n) + ' দিন × প্রতিদিন ' + bnNum(Math.floor(m / 60)) + ' ঘণ্টা' + (m % 60 ? ' ' + bnNum(m % 60) + ' মিনিট' : '') + ' — শুধু এই সময়ের কাজ মওকুফ হবে' : 'শেষ সময় শুরুর পরে দিন'; }
+      else t = bnNum(n) + ' দিন · ' + (scope === 'full' ? 'পুরো দিনের সব কাজ, মিটিং ও হাজিরা মওকুফ হবে' : scope === 'morning' ? 'শুধু সকালের মিটিং মওকুফ হবে — বাকি সব কাজ করতে হবে' : 'শুধু রাতের মিটিং মওকুফ হবে — বাকি সব কাজ করতে হবে');
+      el.querySelector('#lsum').textContent = '🧮 ' + t; };
+    pick('lt', v => type = v); pick('lu', v => urg = v); pick('lsc', v => { scope = v; el.querySelector('#lhrs').style.display = v === 'hours' ? 'flex' : 'none'; sum(); });
+    el.querySelector('#ls').onchange = e => { const le = el.querySelector('#le'); if (le.value < e.target.value) le.value = e.target.value; sum(); };
+    el.querySelector('#le').onchange = sum; el.querySelector('#lft').onchange = sum; el.querySelector('#ltt').onchange = sum; sum();
     el.querySelector('#lsend').onclick = async () => {
       const reason = el.querySelector('#lr').value.trim(), s = el.querySelector('#ls').value, e = el.querySelector('#le').value;
       if (reason.length < 3) return toast('কেন ছুটি লাগবে তা লিখুন');
       if (!s || !e || e < s) return toast('তারিখ ঠিক করে দিন');
       if (daysBetween(s, e) > 61) return toast('একবারে সর্বোচ্চ ৬০ দিনের আবেদন করা যাবে');
-      const doc = el.querySelector('#ld').value.trim();
-      const { error } = await sb.from('leave_requests').insert({ user_id: state.profile.id, leave_type: type, reason, start_date: s, end_date: e, urgency: urg, may_extend: el.querySelector('#lx').checked, handover: el.querySelector('#lh').value.trim() || null, doc_link: /^https?:\/\//.test(doc) ? doc : null });
+      const doc = el.querySelector('#ld').value.trim(), ft = el.querySelector('#lft').value, tt = el.querySelector('#ltt').value;
+      if (scope === 'hours' && (!ft || !tt || tt <= ft)) return toast('ছুটির সময় ঠিক করে দিন (শেষ সময় শুরুর পরে)');
+      const { error } = await sb.from('leave_requests').insert({ user_id: state.profile.id, leave_type: type, reason, start_date: s, end_date: e, scope, from_time: scope === 'hours' ? ft : null, to_time: scope === 'hours' ? tt : null, urgency: urg, may_extend: el.querySelector('#lx').checked, handover: el.querySelector('#lh').value.trim() || null, doc_link: /^https?:\/\//.test(doc) ? doc : null });
       if (error) return toast(friendlyError(error));
       close(); toast('আবেদন পাঠানো হয়েছে, অ্যাডমিন দেখবেন ✓'); leaveTab = 'mine'; viewLeave();
     };
@@ -2853,7 +2866,7 @@ function leaveForm() {
 }
 function decideLeave(l, status) {
   if (!l) return;
-  sheet(`<h3>${status === 'approved' ? '✅ ছুটি মঞ্জুর' : '❌ ছুটি নামঞ্জুর'}</h3><p class="mut">${esc(personName(l.user_id))} · ${fmtDate(l.start_date)}${l.end_date !== l.start_date ? ' → ' + fmtDate(l.end_date) : ''}</p>
+  sheet(`<h3>${status === 'approved' ? '✅ ছুটি মঞ্জুর' : '❌ ছুটি নামঞ্জুর'}</h3><p class="mut">${esc(personName(l.user_id))} · ${fmtDate(l.start_date)}${l.end_date !== l.start_date ? ' → ' + fmtDate(l.end_date) : ''} · ${lvScopeTxt(l)}</p>
     <label>সদস্যকে কিছু বলবেন? (ঐচ্ছিক)</label><textarea class="in" id="dn" maxlength="500" style="min-height:70px" placeholder="${status === 'approved' ? 'যেমন: সুস্থ হয়ে উঠুন' : 'যেমন: এই সপ্তাহে জরুরি কাজ আছে, পরের সপ্তাহে নিন'}"></textarea>
     <div class="two"><button class="btn ghost" id="dc">Cancel</button><button class="btn" id="dok" ${status === 'rejected' ? 'style="background:var(--red)"' : ''}>${status === 'approved' ? 'মঞ্জুর করুন' : 'নামঞ্জুর করুন'}</button></div>`, (el, close) => {
     el.querySelector('#dc').onclick = close;
