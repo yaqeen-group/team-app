@@ -325,9 +325,10 @@ async function viewDiscipline(uid, month) {
   const es = data || [], bal = dcBal(es), cnt = k => es.filter(e => !e.waived && k.includes(e.kind)).length;
   el.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><button class="btn ghost" id="dcprev" style="margin:0;width:auto;padding:8px 12px">‹</button><b>' + dcMonTxt(month) + '</b><button class="btn ghost" id="dcnext" style="margin:0;width:auto;padding:8px 12px" ' + (month >= cur ? 'disabled' : '') + '>›</button></div>'
     + '<div class="card" style="margin-top:10px;text-align:center"><div style="font-size:40px;font-weight:800;color:' + dcCol(bal) + '">' + bal + '<span style="font-size:18px;color:#6b7280">/100</span></div>' + tgBar(bal, dcCol(bal)) + '<div class="mut" style="font-size:12.5px;margin-top:8px">⏰ দেরিতে হাজিরা ' + cnt(['late_att']) + ' · 📋 দেরিতে টাস্ক ' + cnt(['late_task', 'task_overdue']) + ' · 🕌 নামাজ ' + cnt(['salah_missing', 'salah_waqt']) + ' · 🌟 বোনাস ' + cnt(['salah_bonus']) + '</div></div>'
-    + (es.length ? es.map(e => '<div class="card" style="margin-top:8px;padding:10px 12px' + (e.waived ? ';opacity:.6' : '') + '"><div style="display:flex;justify-content:space-between;gap:10px"><div style="font-size:13.5px">' + (DC_KIND[e.kind] || '•') + ' ' + esc(e.reason) + '<div class="mut" style="font-size:11.5px">' + new Date(e.created_at).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + (e.waived ? ' · ✅ মাফ: ' + esc(e.waived_reason || '') : '') + '</div></div><b style="white-space:nowrap;color:' + (e.points < 0 ? '#dc2626' : '#16a34a') + (e.waived ? ';text-decoration:line-through' : '') + '">' + (e.points > 0 ? '+' : '') + e.points + '</b></div>' + (isAdmin() && !e.waived && e.points < 0 ? '<button class="btn ghost" data-wv="' + e.id + '" style="margin-top:6px;padding:6px;font-size:12.5px">✅ মাফ করুন</button>' : '') + '</div>').join('') : '<div class="empty">' + (month === cur ? 'এই মাসে এখনো কোনো পয়েন্ট কাটা হয়নি ✓' : 'এই মাসে কোনো এন্ট্রি নেই') + '</div>')
+    + (es.length ? es.map(e => '<div class="card" style="margin-top:8px;padding:10px 12px' + (e.waived ? ';opacity:.6' : '') + '"><div style="display:flex;justify-content:space-between;gap:10px"><div style="font-size:13.5px">' + (DC_KIND[e.kind] || '•') + ' ' + esc(e.reason) + dcRefBtn(e) + '<div class="mut" style="font-size:11.5px">' + new Date(e.created_at).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + (e.waived ? ' · ✅ মাফ: ' + esc(e.waived_reason || '') : '') + '</div></div><b style="white-space:nowrap;color:' + (e.points < 0 ? '#dc2626' : '#16a34a') + (e.waived ? ';text-decoration:line-through' : '') + '">' + (e.points > 0 ? '+' : '') + e.points + '</b></div>' + (isAdmin() && !e.waived && e.points < 0 ? '<button class="btn ghost" data-wv="' + e.id + '" style="margin-top:6px;padding:6px;font-size:12.5px">✅ মাফ করুন</button>' : '') + '</div>').join('') : '<div class="empty">' + (month === cur ? 'এই মাসে এখনো কোনো পয়েন্ট কাটা হয়নি ✓' : 'এই মাসে কোনো এন্ট্রি নেই') + '</div>')
     + DC_RULES;
   document.getElementById('dcprev').onclick = () => viewDiscipline(uid, dcMonAdd(month, -1));
+  el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => dcShowRef(b.dataset.pv));
   document.getElementById('dcnext').onclick = () => { if (month < cur) viewDiscipline(uid, dcMonAdd(month, 1)); };
   el.querySelectorAll('[data-wv]').forEach(b => b.onclick = () => sheet('<h3>✅ পয়েন্ট মাফ</h3><label>মাফের কারণ (সদস্য নোটিফিকেশনে দেখবেন)</label><textarea class="in" id="wvr" maxlength="300" placeholder="যেমন: রাস্তায় দুর্ঘটনা"></textarea><button class="btn" id="wvok">মাফ করুন</button>', (s2, close) => {
     s2.querySelector('#wvok').onclick = async () => { const r = s2.querySelector('#wvr').value.trim(); if (!r) return toast('কারণ লিখুন'); const { error } = await sb.rpc('yg_disc_waive', { p_id: b.dataset.wv, p_reason: r }); if (error) return toast(friendlyError(error)); close(); toast('মাফ করা হয়েছে ✓'); viewDiscipline(uid, month); };
@@ -393,6 +394,23 @@ async function tgPdfAugment(html) {
 }
 const _xpTg = exportHtmlPdf;
 exportHtmlPdf = async function (html, name, text, share) { try { html = await tgPdfAugment(html); } catch (e) {} return _xpTg(html, name, text, share); };
+
+/* 🔍 discipline row → the proof / task it was for */
+function dcRefBtn(e) {
+  const m = /^(proof|pl|task|early)-([0-9a-f-]{36})/.exec(e.ref || '');
+  return m ? '<div><button type="button" class="btn ghost" data-pv="' + m[1] + ':' + m[2] + '" style="margin:6px 0 0;width:auto;padding:5px 10px;font-size:12px">🔍 ' + (m[1] === 'task' || m[1] === 'early' ? 'টাস্ক দেখুন' : 'লিংক / প্রুফ দেখুন') + '</button></div>' : '';
+}
+async function dcShowRef(v) {
+  const [k, id] = v.split(':');
+  if (k === 'task' || k === 'early') return viewTask(id);
+  const { data: it } = await sb.from('yg_task_items').select('id,label,link,photo,done,done_at,task_id').eq('id', id).maybeSingle();
+  if (!it) return toast('প্রুফটা আর পাওয়া যায়নি');
+  const { data: t } = await sb.from('tasks').select('id,title').eq('id', it.task_id).maybeSingle();
+  sheet('<h3>🔍 প্রুফ</h3><div class="mut" style="font-size:12.5px">' + esc(t ? t.title : '') + '</div><div style="margin-top:6px;font-size:13.5px">' + esc(it.label || '') + '</div>'
+    + (it.link ? '<a class="btn" style="text-decoration:none;display:block;text-align:center;word-break:break-all" href="' + esc(it.link) + '" target="_blank" rel="noopener">🔗 ' + esc(it.link) + '</a>' : '<div class="empty">এই ঘরে কোনো লিংক দেওয়া নেই</div>')
+    + (it.done_at ? '<div class="mut" style="font-size:12px;margin-top:6px">জমা: ' + new Date(it.done_at).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka' }) + '</div>' : '')
+    + '<button class="btn ghost" id="dcopen">টাস্কটা খুলুন</button>', (el, close) => { el.querySelector('#dcopen').onclick = () => { close(); viewTask(it.task_id); }; });
+}
 
 /* salah screen: "ওজর" (excuse) switch — no deduction for that day */
 let dcOjBusy = false;

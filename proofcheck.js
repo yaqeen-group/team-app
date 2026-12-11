@@ -17,7 +17,7 @@ async function mark(kind, row, verdict, el) {
   else ({ error: e } = await sb.from('yg_proof_reviews').upsert({ item_id: row.iid, user_id: uid, day: row.day, verdict, reviewed_by: state.profile.id, reviewed_at: new Date().toISOString() }, { onConflict: 'item_id' }));
   if (e) { el.querySelectorAll('button').forEach(b => b.disabled = false); return toast(friendlyError(e)); }
   if (verdict === 'fake') {
-    const { error: e2 } = await sb.rpc('yg_disc_manual', { p_uid: uid, p_pts: -5, p_reason: 'ভুয়া/ভুল প্রুফ লিংক — "' + String(row.label || '').slice(0, 60) + '"' });
+    const { error: e2 } = await sb.rpc('yg_disc_proof', { p_uid: uid, p_item: row.iid || null, p_reason: 'ভুয়া/ভুল প্রুফ লিংক — "' + String(row.label || '').slice(0, 60) + '"' });
     if (e2) toast('মার্ক হয়েছে, কিন্তু পয়েন্ট কাটা যায়নি: ' + friendlyError(e2)); else toast('❌ ভুয়া মার্ক হয়েছে, −৫ কাটা হয়েছে');
   } else toast('✅ ঠিক আছে মার্ক হয়েছে');
   el.querySelector('.pf-a').outerHTML = '<div class="pf-done" style="color:' + (verdict === 'ok' ? '#166534' : '#B91C1C') + '">' + (verdict === 'ok' ? '✅ ঠিক আছে' : '❌ ভুয়া (−৫)') + '</div>';
@@ -48,7 +48,7 @@ async function view(day) {
   const RV = {}; (rv || []).forEach(r => RV[r.item_id] = r.verdict);
   const by = {}; (its || []).forEach(i => { const t = T[i.task_id]; if (!t || !t.assigned_to) return; (by[t.assigned_to] = by[t.assigned_to] || []).push({ iid: i.id, uid: t.assigned_to, task: t.title, label: i.label, link: i.link, at: i.done_at, day: pfDay, verdict: RV[i.id] }); });
   const pick = Object.keys(by).flatMap(u => by[u].sort((a, b) => hash(a.iid + pfDay) - hash(b.iid + pfDay)).slice(0, 3));
-  const flags = (fl || []).map(f => ({ fid: f.id, uid: f.user_id, task: (T[f.task_id] || {}).title, label: FL[f.item_id], link: f.link, at: f.created_at, reason: f.reason }));
+  const flags = (fl || []).map(f => ({ fid: f.id, iid: f.item_id, uid: f.user_id, task: (T[f.task_id] || {}).title, label: FL[f.item_id], link: f.link, at: f.created_at, reason: f.reason }));
   const box = document.getElementById('pfb'); if (!box) return;
   box.innerHTML = '<div class="sec">⚠️ সন্দেহজনক (সিস্টেম নিজে ধরেছে) — ' + bn(flags.length) + '</div>' + (flags.map(f => card('flag', f)).join('') || '<div class="empty">কোনো সন্দেহজনক প্রুফ নেই 👍</div>')
     + '<div class="sec" style="margin-top:16px">🎲 দৈবচয়ন চেক — প্রতি জনের ৩টা লিংক</div><div class="rd-nav" style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="btn ghost" id="pfp" style="margin:0;width:auto;padding:8px 12px">‹</button><input class="in" type="date" id="pfd" value="' + pfDay + '" style="margin:0;flex:1"><button class="btn ghost" id="pfn" style="margin:0;width:auto;padding:8px 12px">›</button></div>'

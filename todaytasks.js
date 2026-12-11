@@ -4,7 +4,8 @@ const tdBoss = () => (typeof isMgr === 'function' && isMgr()) || !!(state.profil
 const tdDay = (o = 0) => new Date(Date.now() + 6 * 36e5 + o * 864e5).toISOString().slice(0, 10);
 const tdBn = n => Number(n || 0).toLocaleString('bn-BD');
 const tdTime = t => { try { return new Date(t).toLocaleTimeString('bn-BD', { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
-let tdWho = '', tdInit = false;
+let tdWho = '', tdInit = false, tdSel = '';
+const tdAdd = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const TD_CSS = '<style id="tdcss">.td-ppl{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px}.td-p{flex:0 0 auto;width:92px;background:#fff;border-radius:16px;padding:10px 6px;text-align:center;box-shadow:0 4px 14px rgba(11,42,111,.08);border:2px solid transparent;cursor:pointer}.td-p.on{border-color:#1D4ED8;background:#EFF6FF}.td-p .av{margin:0 auto}.td-p b{display:block;font-size:12.5px;margin-top:6px;color:#0B2A6F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.td-p small{display:block;font-size:11.5px;color:#475569;margin-top:2px}.td-bar{height:6px;border-radius:6px;background:#E2E8F0;overflow:hidden;margin-top:6px}.td-bar i{display:block;height:100%;border-radius:6px}.td-all{display:flex;align-items:center;justify-content:center;font-size:26px;width:44px;height:44px;border-radius:50%;background:#E0E7FF;margin:0 auto}.td-c{width:100%;text-align:left;margin-top:8px}.td-c h4{margin:4px 0 0;font-size:14.5px}.td-row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#475569;margin-top:6px;gap:8px}.td-st{font-weight:700}.td-h{font-size:13px;font-weight:700;color:#0B2A6F;margin:14px 2px 2px}</style>';
 const tdCol = p => p >= 100 ? '#16a34a' : p >= 50 ? '#f59e0b' : '#dc2626';
 
@@ -13,7 +14,8 @@ async function tdRender() {
   if (!document.getElementById('tdcss')) document.head.insertAdjacentHTML('beforeend', TD_CSS);
   el.innerHTML = '<div class="cen"><div class="spin dark"></div></div>';
   try { if (!ui.people || !Object.keys(ui.people).length) await loadPeople(); } catch (e) {}
-  const from = tdDay() + 'T00:00:00+06:00', to = tdDay(1) + 'T00:00:00+06:00';
+  const today = tdDay(), day = tdSel && tdSel < today ? tdSel : today, isToday = day === today;
+  const from = day + 'T00:00:00+06:00', to = tdAdd(day, 1) + 'T00:00:00+06:00';
   const [{ data: ts, error }, { data: old }] = await Promise.all([
     sb.from('tasks').select('id,title,status,assigned_to,due_date,priority,completed_at').gte('due_date', from).lt('due_date', to).order('due_date', { ascending: true }).limit(300),
     sb.from('tasks').select('id,assigned_to').neq('status', 'completed').lt('due_date', from).limit(500)
@@ -29,11 +31,13 @@ async function tdRender() {
     .sort((a, b) => b.mine.length - a.mine.length || a.p.full_name.localeCompare(b.p.full_name));
   if (tdWho && !ppl.some(x => x.p.id === tdWho)) tdWho = '';
   const tot = list.length, totDone = list.filter(t => t.status === 'completed').length;
-  let h = '<div class="card" style="margin-top:0"><b>📅 আজকের টাস্ক — ' + tdBn(tot) + 'টা</b><div class="mut" style="font-size:12.5px;margin-top:4px">সম্পন্ন ' + tdBn(totDone) + ' · বাকি ' + tdBn(tot - totDone) + ' — কারো ছবিতে চাপ দিলে শুধু তার টাস্ক দেখাবে</div></div>';
+  const dLbl = new Date(day + 'T00:00:00Z').toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', weekday: 'short', timeZone: 'UTC' });
+  let h = '<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><button class="btn ghost" id="tdprev" style="margin:0;width:auto;padding:8px 12px">‹</button><input class="in" type="date" id="tddt" value="' + day + '" max="' + today + '" style="margin:0;flex:1"><button class="btn ghost" id="tdnext" style="margin:0;width:auto;padding:8px 12px"' + (isToday ? ' disabled' : '') + '>›</button></div>'
+    + '<div class="card" style="margin-top:0"><b>📅 ' + (isToday ? 'আজকের টাস্ক' : esc(dLbl) + '-এর টাস্ক') + ' — ' + tdBn(tot) + 'টা</b><div class="mut" style="font-size:12.5px;margin-top:4px">সম্পন্ন ' + tdBn(totDone) + ' · বাকি ' + tdBn(tot - totDone) + ' — কারো ছবিতে চাপ দিলে শুধু তার টাস্ক দেখাবে</div></div>';
   h += '<div class="td-ppl"><button class="td-p' + (tdWho ? '' : ' on') + '" data-who=""><div class="td-all">👥</div><b>সবাই</b><small>' + tdBn(totDone) + '/' + tdBn(tot) + ' টাস্ক</small></button>'
-    + ppl.map(x => { const pc = x.n ? Math.round(x.d / x.n * 100) : 0; return '<button class="td-p' + (tdWho === x.p.id ? ' on' : '') + '" data-who="' + x.p.id + '">' + avatar(x.p.full_name, x.p.id, 44) + '<b>' + esc((x.p.full_name.split(/\s+/).find(w => !/^(md\.?|mohammad|muhammad|mohammed)$/i.test(w)) || x.p.full_name)) + '</b><small>' + tdBn(x.doneT) + '/' + tdBn(x.mine.length) + ' টাস্ক</small><div class="td-bar"><i style="width:' + (x.mine.length ? Math.max(4, pc) : 0) + '%;background:' + tdCol(pc) + '"></i></div><small>' + (x.mine.length ? tdBn(pc) + '% কাজ' : 'আজ টাস্ক নেই') + '</small></button>'; }).join('') + '</div>';
+    + ppl.map(x => { const pc = x.n ? Math.round(x.d / x.n * 100) : 0; return '<button class="td-p' + (tdWho === x.p.id ? ' on' : '') + '" data-who="' + x.p.id + '">' + avatar(x.p.full_name, x.p.id, 44) + '<b>' + esc((x.p.full_name.split(/\s+/).find(w => !/^(md\.?|mohammad|muhammad|mohammed)$/i.test(w)) || x.p.full_name)) + '</b><small>' + tdBn(x.doneT) + '/' + tdBn(x.mine.length) + ' টাস্ক</small><div class="td-bar"><i style="width:' + (x.mine.length ? Math.max(4, pc) : 0) + '%;background:' + tdCol(pc) + '"></i></div><small>' + (x.mine.length ? tdBn(pc) + '% কাজ' : 'টাস্ক নেই') + '</small></button>'; }).join('') + '</div>';
   const show = tdWho ? ppl.filter(x => x.p.id === tdWho) : ppl.filter(x => x.mine.length);
-  if (!show.length || !show.some(x => x.mine.length)) h += '<div class="empty">আজকের জন্য কোনো টাস্ক নেই</div>';
+  if (!show.length || !show.some(x => x.mine.length)) h += '<div class="empty">' + (isToday ? 'আজকের' : 'এই দিনের') + ' জন্য কোনো টাস্ক নেই</div>';
   show.forEach(x => {
     if (!x.mine.length) return;
     const pc = x.n ? Math.round(x.d / x.n * 100) : 0;
@@ -45,6 +49,9 @@ async function tdRender() {
   });
   el.innerHTML = h;
   el.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { tdWho = b.dataset.who; tdRender(); });
+  document.getElementById('tdprev').onclick = () => { tdSel = tdAdd(day, -1); tdRender(); };
+  document.getElementById('tdnext').onclick = () => { if (!isToday) { tdSel = tdAdd(day, 1); tdRender(); } };
+  document.getElementById('tddt').onchange = e => { if (e.target.value) { tdSel = e.target.value; tdRender(); } };
   el.querySelectorAll('[data-task]').forEach(b => b.onclick = () => viewTask(b.dataset.task));
 }
 
