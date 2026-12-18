@@ -135,7 +135,7 @@
       return t;
     });
     out = out.replace(DIGIT, function (d) { return String(d.charCodeAt(0) - 0x09E6); });
-    var res = BN.test(out) ? null : out.replace(/(\S) {2,}(?=\S)/g, '$1 ');
+    var res = BN.test(out.replace(/৳/g, '')) ? null : out.replace(/(\S) {2,}(?=\S)/g, '$1 ');
     if (cache.size > 5000) cache.clear();
     cache.set(s, res);
     return res;
