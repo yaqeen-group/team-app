@@ -8,10 +8,13 @@ const isPage = t => /(পেজে মার্কেটিং|ইনভাই�
 const when = t => { try { return new Date(t).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
 const CSS = '<style id="pmcss">.pm{margin-top:14px;border:1.5px solid #c7d2fe;border-radius:14px;padding:10px 12px;background:#f8faff}.pm h4{margin:0 0 6px;font-size:14px;color:#1e3a8a}.pm-b{font-size:12.5px;padding:7px 9px;border-radius:10px;margin-top:6px;line-height:1.5}.pm-ok{background:#f0fdf4;color:#166534}.pm-wait{background:#fffbeb;color:#92400e}.pm-no{background:#fef2f2;color:#991b1b}.pm-lock{background:#f1f5f9;color:#475569}.pm-b q{display:block;color:#334155;font-style:italic;margin-top:3px;white-space:pre-wrap}.pm textarea{width:100%;margin-top:6px}.ck-i.pmlock{opacity:.55}.pm-a{display:flex;gap:6px;margin-top:6px}.pm-a button{flex:1;border-radius:10px;padding:7px;font-weight:700;font-size:12.5px}</style>';
 const meta = {};
+/* same schedule as the server: batches spread from 8 AM, at most every 2 hours, last one by 10 PM */
+const slotAt = (due, nb, b) => { const d = new Date(due).toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' }); const gap = nb <= 1 ? 0 : Math.min(120, Math.floor(840 / (nb - 1) / 30) * 30); return new Date(Date.parse(d + 'T08:00:00+06:00') + b * gap * 60000); };
+const hm = t => t.toLocaleTimeString('bn-BD', { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: '2-digit' });
 
 async function taskMeta(id) {
   if (meta[id]) return meta[id];
-  const { data } = await sb.from('tasks').select('id,title,created_at,assigned_to').eq('id', id).single();
+  const { data } = await sb.from('tasks').select('id,title,created_at,assigned_to,due_date').eq('id', id).single();
   return (meta[id] = data || {});
 }
 
@@ -41,9 +44,10 @@ window.ygCkAfter = async function (taskId, t, items, box, can) {
   });
   let nextB = 0; while (ok[nextB]) nextB++;
   const mine = tm.assigned_to === state.profile.id;
-  let h = '<div class="pm" id="pmbox"><h4>✉️ পেজের মেসেজ — প্রতি ১০টা পেজে নতুন মেসেজ</h4><div class="mut" style="font-size:11.5px;line-height:1.5">একই মেসেজ বারবার পাঠালে ফেসবুক আইডি ব্লক করে। তাই প্রতি ১০টা পেজের আগে কোন মেসেজ পাঠাবেন সেটা জমা দিন — অ্যাডমিন অনুমোদন দিলে ওই ১০টা পেজ খুলবে। আগের মেসেজের মতো মেসেজ গ্রহণ হবে না।</div>';
+  let h = '<div class="pm" id="pmbox"><h4>✉️ পেজের মেসেজ — প্রতি ১০টা পেজে নতুন মেসেজ</h4><div class="mut" style="font-size:11.5px;line-height:1.5">একসাথে অনেক মেসেজ বা একই মেসেজ বারবার পাঠালে ফেসবুক আইডি লক করে দেয়। তাই সকাল ৮টা থেকে রাত ১১টার মধ্যে ১০টা করে পেজ নির্দিষ্ট সময়ে খুলবে, আর দুইটা পেজের মাঝে কমপক্ষে ৩ মিনিট বিরতি লাগবে। প্রতি ১০টার আগে নতুন মেসেজ জমা দিন — অ্যাডমিন অনুমোদন দিলে খুলবে।</div>';
   for (let b = 0; b < nb; b++) {
-    const r = 'পেজ ' + bn(b * 10 + 1) + '–' + bn(Math.min((b + 1) * 10, items.length));
+    const at = slotAt(tm.due_date, nb, b), open = Date.now() >= at.getTime();
+    const r = 'পেজ ' + bn(b * 10 + 1) + '–' + bn(Math.min((b + 1) * 10, items.length)) + ' · ⏰ ' + hm(at) + (open ? '' : ' থেকে খুলবে');
     if (ok[b]) h += '<div class="pm-b pm-ok">✅ ' + r + ' — অনুমোদিত<q>' + esc(ok[b].body) + '</q></div>';
     else if (pending && pending.batch === b) h += '<div class="pm-b pm-wait" data-pm="' + pending.id + '">⏳ ' + r + ' — অনুমোদনের অপেক্ষায় (' + when(pending.created_at) + ')<q>' + esc(pending.body) + '</q>' + (boss() ? '<div class="pm-a"><button class="pm-y" style="background:#dcfce7;color:#166534">✅ অনুমোদন</button><button class="pm-n" style="background:#fee2e2;color:#991b1b">❌ বাতিল</button></div>' : '') + '</div>';
     else { h += '<div class="pm-b pm-lock">🔒 ' + r + ' — মেসেজ জমা দেওয়া হয়নি</div>'; if (b > nextB) { h += ''; } }
