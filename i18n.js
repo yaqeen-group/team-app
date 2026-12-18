@@ -54,6 +54,39 @@
 
   if (lang !== 'en') {
     new MutationObserver(addPill).observe(document.documentElement, { childList: true, subtree: true });
+    /* Bangla mode: the few labels written in English in the code are shown in Bangla too (exact match only) */
+    var BNMAP = {"Assalamualaikum,": "আসসালামু আলাইকুম,", "unread chats": "অপঠিত চ্যাট", "team open tasks": "দলের চলমান টাস্ক", "online now": "এখন অনলাইনে", "Admin": "অ্যাডমিন", "Open Tasks": "চলমান টাস্ক", "Notifications": "নোটিফিকেশন", "Overdue": "সময় পার", "Mission December": "মিশন ডিসেম্বর", "Student Consultancy": "স্টুডেন্ট কনসালটেন্সি", "Visa Processing": "ভিসা প্রসেসিং", "Air Ticket Sales": "এয়ার টিকিট বিক্রি", "Air Ticket": "এয়ার টিকিট", "Pakulla Bazar": "পাকুল্লা বাজার", "Quick Access": "দ্রুত অ্যাক্সেস", "See All →": "সব দেখুন →", "Chats": "চ্যাট", "Notices": "নোটিশ", "Tasks": "টাস্ক", "More": "আরও", "Today's Meeting ›": "আজকের মিটিং ›", "Night Meeting": "রাতের মিটিং", "Morning Meeting": "সকালের মিটিং", "Team Performance": "দলের পারফরমেন্স", "Active Tasks": "চলমান টাস্ক", "Reports": "রিপোর্ট", "Daily Full Report": "দৈনিক সম্পূর্ণ রিপোর্ট", "Latest notices": "সাম্প্রতিক নোটিশ", "Recent chats": "সাম্প্রতিক চ্যাট", "All Team": "পুরো টিম", "Yesterday": "গতকাল", "📞 Call": "📞 কল", "Home": "হোম", "Menu": "মেনু", "Pending": "বাকি", "Completed": "সম্পন্ন", "All tasks": "সব টাস্ক", "✏️ Edit": "✏️ এডিট", "Work & Productivity": "কাজ ও উৎপাদনশীলতা", "Performance": "পারফরমেন্স", "Communication & Tools": "যোগাযোগ ও টুলস", "Team & HR": "টিম ও এইচআর", "Team": "টিম", "Team reports": "টিম রিপোর্ট", "Awards": "পুরস্কার", "Settings & Administration": "সেটিংস ও প্রশাসন", "Edit profile": "প্রোফাইল এডিট", "Admin panel": "অ্যাডমিন প্যানেল", "Admin Panel": "অ্যাডমিন প্যানেল", "New group": "নতুন গ্রুপ", "↪ Log out": "↪ লগ আউট", "Log out": "লগ আউট", "Dashboard": "ড্যাশবোর্ড", "Management": "ম্যানেজমেন্ট", "Settings": "সেটিংস", "System Summary": "সিস্টেম সারসংক্ষেপ", "This Month": "এই মাস", "Team Members": "টিম মেম্বার", "Tasks This Month": "এই মাসের টাস্ক", "Reports Today": "আজকের রিপোর্ট", "Business & Performance": "ব্যবসা ও পারফরমেন্স", "Target": "টার্গেট", "Daily Notice": "দৈনিক নোটিশ", "Monthly Score": "মাসিক স্কোর", "Message Approval": "মেসেজ অনুমোদন", "Report Dashboard": "রিপোর্ট ড্যাশবোর্ড", "Weekly Review": "সাপ্তাহিক রিভিউ", "Post Check": "পোস্ট চেক", "Proof Check": "প্রুফ চেক", "SOP Checklist": "SOP চেকলিস্ট", "Attendance & Discipline": "হাজিরা ও শৃঙ্খলা", "Attendance": "হাজিরা", "Meeting Att.": "মিটিং হাজিরা", "Leave": "ছুটি", "Discipline": "শৃঙ্খলা", "Salah Report": "নামাজ রিপোর্ট", "Salah report": "নামাজ রিপোর্ট", "Stuck Tasks": "আটকে থাকা টাস্ক", "Task Report": "টাস্ক রিপোর্ট", "Office Location": "অফিসের লোকেশন", "Office location": "অফিসের লোকেশন", "Team & Organization": "টিম ও প্রতিষ্ঠান", "Members": "সদস্য", "Groups": "গ্রুপ", "Companies": "কোম্পানি", "Approvals": "অনুমোদন", "Appeal": "আপিল", "Show-cause": "শোকজ", "Issue Desk": "ইস্যু ডেস্ক", "System Storage": "সিস্টেম স্টোরেজ", "Free Plan": "ফ্রি প্ল্যান", "📁 Files:": "📁 ফাইল:", "💬 Messages & Data:": "💬 মেসেজ ও ডেটা:", "Leave requests": "ছুটির আবেদন", "Daily task report": "দৈনিক টাস্ক রিপোর্ট", "Drive ↗": "ড্রাইভ ↗", "Today": "আজ", "Search": "খুঁজুন", "Save": "সেভ", "Cancel": "বাতিল", "Close": "বন্ধ", "Submit": "জমা দিন", "Back": "ফিরে যান"};
+    var BATTR = ['placeholder', 'title', 'aria-label'];
+    function bnSkip(el) {
+      for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+        var t = e.tagName;
+        if (t === 'SCRIPT' || t === 'STYLE' || t === 'TEXTAREA' || e.isContentEditable || e.hasAttribute('data-noi18n') || (e.classList && (e.classList.contains('msgs') || e.classList.contains('msgprev')))) return true;
+      }
+      return false;
+    }
+    function bnText(n) {
+      var v = n.nodeValue; if (!v || !/[A-Za-z]/.test(v)) return;
+      var k = v.trim(); var b = BNMAP[k]; if (!b || bnSkip(n.parentElement)) return;
+      n.nodeValue = v.replace(k, b);
+    }
+    function bnEl(el) {
+      for (var i = 0; i < BATTR.length; i++) { var v = el.getAttribute(BATTR[i]); if (v && BNMAP[v.trim()] && !bnSkip(el)) el.setAttribute(BATTR[i], BNMAP[v.trim()]); }
+    }
+    function bnWalk(root) {
+      if (root.nodeType === 3) return bnText(root);
+      if (root.nodeType !== 1) return;
+      bnEl(root);
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), n;
+      while ((n = w.nextNode())) { if (n.nodeType === 3) bnText(n); else bnEl(n); }
+    }
+    var bq = [], bs = false;
+    var bmo = new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (m.type === 'childList') { for (var j = 0; j < m.addedNodes.length; j++) bq.push(m.addedNodes[j]); } else bq.push(m.target); }
+      if (!bs) { bs = true; (window.queueMicrotask || setTimeout)(function () { bs = false; var l = bq; bq = []; for (var i = 0; i < l.length; i++) if (l[i].isConnected) bnWalk(l[i]); }); }
+    });
+    function bnStart() { bnWalk(document.documentElement); bmo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: BATTR }); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bnStart); else bnStart();
+    window.ygTrDoc = function () { return Promise.resolve(); };
     return;
   }
 
@@ -109,6 +142,63 @@
   }
   window.ygTr = function (s) { var r = tr(String(s)); return r == null ? s : r; };
 
+  /* AI fallback: typed Bangla (task titles, notices, reports) that the dictionary can't cover is translated by the
+     'tr' edge function (cached on the server and here). Chat is left as written. */
+  var AIK = 'yg_tr_ai', AI = {};
+  try { AI = JSON.parse(localStorage.getItem(AIK) || '{}') || {}; } catch (e) { AI = {}; }
+  Object.keys(AI).forEach(function (k) { cache.set(k, AI[k]); });
+  var aiQ = new Map(), aiTried = new Set(), aiTimer = null, aiBusy = false, aiFail = 0, aiSaveT = null;
+  function aiRemember(src, en) {
+    AI[src] = en; cache.set(src, en);
+    clearTimeout(aiSaveT);
+    aiSaveT = setTimeout(function () {
+      try {
+        var ks = Object.keys(AI); if (ks.length > 1500) { ks.slice(0, ks.length - 1200).forEach(function (k) { delete AI[k]; }); }
+        localStorage.setItem(AIK, JSON.stringify(AI));
+      } catch (e) { try { AI = {}; localStorage.removeItem(AIK); } catch (e2) {} }
+    }, 1500);
+  }
+  function noAI(el) {
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+      if (e.classList && (e.classList.contains('msgs') || e.classList.contains('msgprev') || e.classList.contains('msg'))) return true;
+      if (e.hasAttribute && e.hasAttribute('data-notr')) return true;
+    }
+    return false;
+  }
+  function aiQueue(src, rec) {
+    if (!src || src.length > 800 || aiFail > 4 || aiTried.has(src)) return;
+    if (!aiQ.has(src)) aiQ.set(src, []);
+    aiQ.get(src).push(rec);
+    if (!aiTimer) aiTimer = setTimeout(aiRun, 600);
+  }
+  function aiApply(rec, en) {
+    if (rec.n.nodeType === 3) { if (rec.n.nodeValue === rec.orig) rec.n.nodeValue = rec.lead + en + rec.trail; }
+    else if (rec.n.getAttribute(rec.attr) === rec.orig) rec.n.setAttribute(rec.attr, en);
+  }
+  function aiFetch(srcs) {
+    return sb.functions.invoke('tr', { body: { texts: srcs } }).then(function (r) {
+      if (r.error) throw r.error;
+      return (r.data && r.data.t) || {};
+    });
+  }
+  function aiRun() {
+    aiTimer = null;
+    if (!aiQ.size) return;
+    if (aiBusy || typeof sb === 'undefined' || !sb.functions) { aiTimer = setTimeout(aiRun, 1200); return; }
+    var srcs = Array.from(aiQ.keys()).slice(0, 40);
+    var recs = srcs.map(function (s) { var r = aiQ.get(s); aiQ.delete(s); aiTried.add(s); return r; });
+    aiBusy = true;
+    aiFetch(srcs).then(function (t) {
+      srcs.forEach(function (s, i) { var en = t[s]; if (!en || BN.test(en)) return; aiRemember(s, en); recs[i].forEach(function (rc) { aiApply(rc, en); }); });
+    }).catch(function () { aiFail++; srcs.forEach(function (s) { aiTried.delete(s); }); })
+      .then(function () { aiBusy = false; if (aiQ.size && !aiTimer) aiTimer = setTimeout(aiRun, 300); });
+  }
+  function aiText(n, val) {
+    var k = val.trim(); if (!k || noAI(n.parentElement)) return;
+    var lead = val.slice(0, val.indexOf(k)), trail = val.slice(val.indexOf(k) + k.length);
+    aiQueue(k, { n: n, orig: val, lead: lead, trail: trail });
+  }
+
   var ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
   function skip(el) {
     for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
@@ -119,14 +209,17 @@
   }
   function doText(n) {
     if (!BN.test(n.nodeValue) || skip(n.parentElement)) return;
-    var r = tr(n.nodeValue);
-    if (r != null && r !== n.nodeValue) n.nodeValue = r;
+    var v = n.nodeValue, k = v.trim();
+    if (AI[k]) { n.nodeValue = v.replace(k, AI[k]); return; }
+    var r = tr(v);
+    if (r != null && r !== v) n.nodeValue = r;
+    else if (r == null) aiText(n, v);
   }
   function doEl(el) {
     if (skip(el)) return;
     for (var i = 0; i < ATTRS.length; i++) {
       var v = el.getAttribute(ATTRS[i]);
-      if (v && BN.test(v)) { var r = tr(v); if (r != null) el.setAttribute(ATTRS[i], r); }
+      if (v && BN.test(v)) { var r = tr(v); if (r != null) el.setAttribute(ATTRS[i], r); else if (!noAI(el)) aiQueue(v.trim(), { n: el, attr: ATTRS[i], orig: v }); }
     }
     if (el.tagName === 'INPUT' && (el.type === 'button' || el.type === 'submit') && BN.test(el.value)) {
       var r2 = tr(el.value); if (r2 != null) el.value = r2;
@@ -140,6 +233,27 @@
     var n;
     while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else doEl(n); }
   }
+
+  /* translate a whole printed/notice document now: dictionary first, then AI for what's left */
+  window.ygTrDoc = function (root) {
+    try { walk(root); } catch (e) { return Promise.resolve(); }
+    var recs = new Map();
+    var w = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      var v = n.nodeValue; if (!BN.test(v) || skip(n.parentElement)) continue;
+      var k = v.trim(); if (!k || k.length > 800) continue;
+      if (!recs.has(k)) recs.set(k, []);
+      recs.get(k).push({ n: n, orig: v, lead: v.slice(0, v.indexOf(k)), trail: v.slice(v.indexOf(k) + k.length) });
+    }
+    var all = Array.from(recs.keys()), chunks = [];
+    for (var i = 0; i < all.length; i += 40) chunks.push(all.slice(i, i + 40));
+    if (!chunks.length || typeof sb === 'undefined') return Promise.resolve();
+    return Promise.all(chunks.map(function (c) {
+      return aiFetch(c).then(function (t) {
+        c.forEach(function (s) { var en = t[s]; if (!en || BN.test(en)) return; aiRemember(s, en); recs.get(s).forEach(function (rc) { aiApply(rc, en); }); });
+      }).catch(function () {});
+    }));
+  };
 
   var pending = [], scheduled = false;
   function flush() {

@@ -29,7 +29,7 @@ async function viewRules() {
   const box = shell('📘 টিম রুলবুক');
   const { data: ack } = await sb.from('yg_rule_ack').select('version').eq('user_id', me()).eq('version', RB_VER).maybeSingle();
   let h = '<div class="mut" style="font-size:12.5px">সবার জন্য একই নিয়ম। পয়েন্ট প্রতি মাসে ১০০ থেকে শুরু।</div>'
-    + RULES.map(r => '<div class="rb-s' + (r[3] ? ' rb-red' : '') + '" data-noi18n><h4><span>' + r[0] + '</span>' + r[1] + '</h4><ul>' + r[2].map(x => '<li>' + x + '</li>').join('') + '</ul></div>').join('');
+    + RULES.map(r => '<div class="rb-s' + (r[3] ? ' rb-red' : '') + '"><h4><span>' + r[0] + '</span>' + r[1] + '</h4><ul>' + r[2].map(x => '<li>' + x + '</li>').join('') + '</ul></div>').join('');
   if (!state.profile.observer) h += ack ? '<div class="msg info" style="margin-top:12px">✅ আপনি রুলবুক পড়েছেন বলে নিশ্চিত করেছেন।</div>' : '<button class="btn" id="rbok" style="margin-top:14px">✅ পড়েছি ও মেনে চলব</button>';
   if (isMgr()) h += '<div class="sec" style="margin-top:16px">কে কে পড়েছেন</div><div id="rbw"></div>';
   box.innerHTML = h;
@@ -86,7 +86,7 @@ window.viewAppeals = viewAppeals;
 /* ---------- 📊 weekly review (managers) ---------- */
 const wkStart = d => { const x = new Date(d + 'T00:00:00Z'), back = (x.getUTCDay() + 1) % 7; return dateAdd(d, -back); };
 async function viewWeekReview(ws) {
-  const box = shell('📊 সাপ্তাহিক রিভিউ', () => viewAdmin()); try { box.setAttribute('data-noi18n', '1'); } catch (e) {}
+  const box = shell('📊 সাপ্তাহিক রিভিউ', () => viewAdmin());
   ws = ws || wkStart(todayDhaka()); const we = dateAdd(ws, 6);
   const [{ data: st, error }, { data: rv }] = await Promise.all([sb.rpc('yg_week_stats', { p_from: ws, p_to: we }), sb.from('yg_week_review').select('*').eq('week_start', ws).maybeSingle()]);
   if (error) { box.innerHTML = '<div class="msg err">' + esc(friendlyError(error)) + '</div>'; return; }

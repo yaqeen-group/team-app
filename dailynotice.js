@@ -133,7 +133,7 @@ async function view(day) {
     try {
       const rows = await collect(dnDay);
       const html = noticeHTML(dnDay, rows, notes);
-      if (w) { w.document.open(); w.document.write(html); w.document.close(); }
+      if (w) { w.document.open(); w.document.write(html); w.document.close(); if (window.ygLang && ygLang() === 'en' && window.ygTrDoc) { try { w.document.documentElement.lang = 'en'; await ygTrDoc(w.document.body); } catch (e) {} } }
       else { const u = URL.createObjectURL(new Blob([html], { type: 'text/html' })); location.href = u; }
     } catch (e) { if (w) w.close(); toast('নোটিশ তৈরি করা যায়নি: ' + friendlyError(e)); }
     bt.disabled = false; bt.textContent = '📄 নোটিশ তৈরি করুন';

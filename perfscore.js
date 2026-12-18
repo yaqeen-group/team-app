@@ -72,6 +72,7 @@ function printStmt(s) {
     + '<div class="note">স্কোরের স্তর: ৯০+ = ১০০% · ৮০–৮৯ = ৯০% · ৭০–৭৯ = ৭৫% · ৬০–৬৯ = ৫০% · ৬০-এর নিচে = ২৫%। কোনো পয়েন্ট নিয়ে আপত্তি থাকলে অ্যাপের Appeal থেকে আবেদন করুন।' + (tips(s).length ? '<br><b>উন্নতির জন্য:</b> ' + tips(s).join(' ') : '') + '</div>'
     + '<div class="sign"><b>টিম ম্যানেজমেন্ট</b><br>MY TRAVELMATE</div></div></body></html>');
   w.document.close();
+  if (window.ygLang && ygLang() === 'en' && window.ygTrDoc) { try { w.document.documentElement.lang = 'en'; ygTrDoc(w.document.body); } catch (e) {} }
 }
 
 async function load(month) {
@@ -83,7 +84,7 @@ async function view(month, uid) {
   cleanupChannels();
   if (!document.getElementById('pscss')) document.head.insertAdjacentHTML('beforeend', CSS);
   psMonth = month || psMonth || thisMonth();
-  $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>📊 মাসিক পারফরমেন্স</h1></div><div class="pad" style="padding-top:6px" data-noi18n="1"><div style="display:flex;gap:8px;align-items:center"><button class="btn ghost" id="psp" style="margin:0;width:auto;padding:8px 12px">‹</button><div style="flex:1;text-align:center;font-weight:700">' + mName(psMonth) + '</div><button class="btn ghost" id="psn" style="margin:0;width:auto;padding:8px 12px">›</button></div><div id="psb"><div class="cen"><div class="spin dark"></div></div></div></div>';
+  $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>📊 মাসিক পারফরমেন্স</h1></div><div class="pad" style="padding-top:6px"><div style="display:flex;gap:8px;align-items:center"><button class="btn ghost" id="psp" style="margin:0;width:auto;padding:8px 12px">‹</button><div style="flex:1;text-align:center;font-weight:700">' + mName(psMonth) + '</div><button class="btn ghost" id="psn" style="margin:0;width:auto;padding:8px 12px">›</button></div><div id="psb"><div class="cen"><div class="spin dark"></div></div></div></div>';
   document.getElementById('bk').onclick = () => uid && boss() ? view(psMonth) : go(boss() ? 'admin' : 'menu');
   document.getElementById('psp').onclick = () => view(mAdd(psMonth, -1), uid);
   document.getElementById('psn').onclick = () => { if (psMonth < thisMonth()) view(mAdd(psMonth, 1), uid); };
