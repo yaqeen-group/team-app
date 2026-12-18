@@ -35,7 +35,7 @@ async function glHome() {
     if (!state.profile || document.getElementById('hgl')) return;
     const pad = document.querySelector('.hero') && document.querySelector('.hero').nextElementSibling; if (!pad) return;
     if (!document.getElementById('glcss')) document.head.insertAdjacentHTML('beforeend', GL_CSS);
-    pad.insertAdjacentHTML('afterbegin', '<div class="gl" id="hgl" data-noi18n><div class="gl-h">🎯 টার্গেট<small>লোড হচ্ছে…</small></div></div>');
+    pad.insertAdjacentHTML('afterbegin', '<div class="gl" id="hgl"><div class="gl-h">🎯 টার্গেট<small>লোড হচ্ছে…</small></div></div>');
     const { goals, logs } = await glLoad();
     const box = document.getElementById('hgl'); if (!box) return;
     if (!goals.length) { box.remove(); return; }

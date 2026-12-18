@@ -255,7 +255,7 @@ function lkMoti() {
   const tl = document.getElementById('tl');
   if (!tl || tl.querySelector('.lk-moti') || tl.querySelector('.spin')) return;
   lkMi = Math.floor(Math.random() * MOTI.length);
-  tl.insertAdjacentHTML('afterbegin', '<div class="lk-moti" data-noi18n><span class="e">' + MOTI[lkMi][0] + '</span><span class="t">' + MOTI[lkMi][1] + '</span></div>');
+  tl.insertAdjacentHTML('afterbegin', '<div class="lk-moti"><span class="e">' + MOTI[lkMi][0] + '</span><span class="t">' + MOTI[lkMi][1] + '</span></div>');
   clearInterval(lkMt);
   lkMt = setInterval(() => {
     const m = document.querySelector('.lk-moti'); if (!m) { clearInterval(lkMt); return; }
