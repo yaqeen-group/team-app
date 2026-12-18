@@ -36,6 +36,7 @@ async function ckRender(taskId, t) {
   if (old) old.outerHTML = html;
   else { const lab = anchor.previousElementSibling && anchor.previousElementSibling.tagName === 'LABEL' ? anchor.previousElementSibling : anchor; lab.insertAdjacentHTML('beforebegin', html); }
   const box = document.getElementById('ckbox');
+  if (window.ygCkAfter) { try { ygCkAfter(taskId, t, items, box, can); } catch (e) {} }
   box.querySelectorAll('[data-lnk]').forEach(a => a.onclick = e => e.stopPropagation());
   box.querySelectorAll('[data-pf]').forEach(a => a.onclick = async e => { e.preventDefault(); e.stopPropagation(); const w = window.open('', '_blank'); const { data } = await sb.storage.from('proofs').createSignedUrl(a.dataset.pf, 3600); if (data && data.signedUrl) { if (w) w.location = data.signedUrl; else location.href = data.signedUrl; } else { if (w) w.close(); toast('ছবিটা খোলা যায়নি'); } });
   if (!can) return;
