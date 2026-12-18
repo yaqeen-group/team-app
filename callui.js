@@ -100,7 +100,7 @@ joinCall = async function (channel, kind, title) {
     p.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { setV(+b.dataset.v); p.querySelector('#cuvr').value = cuVol; });
     setTimeout(() => { const h = ev => { if (!p.contains(ev.target) && ev.target.id !== 'cspk' && !ev.target.closest('#cspk')) { p.remove(); document.removeEventListener('pointerdown', h, true); } }; document.addEventListener('pointerdown', h, true); }, 50);
   };
-  document.getElementById('cmic').onclick = async () => { cu.micOff = !cu.micOff; paintBtns(); try { if (call.mic) await call.mic.setMuted(cu.micOff); } catch (e) {} toast(cu.micOff ? '🔇 আপনার মাইক বন্ধ' : '🎤 মাইক চালু'); };
+  document.getElementById('cmic').onclick = async () => { cu.micOff = !cu.micOff; paintBtns(); drawCallGrid(); try { if (call.mic) await call.mic.setMuted(cu.micOff); } catch (e) {} toast(cu.micOff ? '🔇 আপনার মাইক বন্ধ' : '🎤 মাইক চালু'); };
   document.getElementById('ccam').onclick = async () => {
     if (!call.client || !call.start) return toast('সংযোগ হওয়ার পর চাপুন');
     try {
@@ -139,14 +139,14 @@ joinCall = async function (channel, kind, title) {
     client.on('user-left', user => { delete call.remotes[user.uid]; drawCallGrid(); if (!Object.keys(call.remotes).length && call.start) toast('অন্যজন কল ছেড়ে গেছেন'); });
     client.enableAudioVolumeIndicator();
     client.on('volume-indicator', vols => {
-      const now = {}; vols.forEach(v => { if (v.level > 6) now[v.uid] = 1; });
+      const now = {}; vols.forEach(v => { if (v.level > 6) now[v.uid === 0 || String(v.uid) === call.myUid ? 'me' : v.uid] = 1; });
       cu.talking = now;
       document.querySelectorAll('.callov [data-tuid]').forEach(el => el.classList.toggle('talk', !!now[el.dataset.tuid]));
     });
     const tk = await getCallToken(channel);
     client.on('token-privilege-will-expire', async () => { try { const r = await getCallToken(channel); await client.renewToken(r.token); } catch (e) {} });
-    await client.join(tk.appId, channel, tk.token, tk.uid);
-    call.mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true, encoderConfig: 'speech_standard' });
+    await client.join(tk.appId, channel, tk.token, tk.uid); call.myUid = String(tk.uid);
+    call.mic = await AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: false, encoderConfig: 'speech_standard' });
     if (cu.micOff) await call.mic.setMuted(true);
     if (cu.grp) setTimeout(() => toast('🔇 মাইক বন্ধ রেখে যোগ দিয়েছেন — কথা বলার সময় 🎤 চাপুন, শেষে আবার বন্ধ করুন। এতে কথা দুইবার শোনা যায় না।'), 1200);
     const tracks = [call.mic];
@@ -154,14 +154,20 @@ joinCall = async function (channel, kind, title) {
     await client.publish(tracks);
     call.start = Date.now();
     paintBtns();
-    let egHold = 0, egLvl = -1;
+    let egHold = 0, egCur = 100;
     call.echoGuard = setInterval(() => {
       if (!call.mic || cu.micOff) return;
       let lvl = 0; Object.values(call.remotes).forEach(r => { try { const t = r.user && r.user.audioTrack; if (t) lvl = Math.max(lvl, t.getVolumeLevel() || 0); } catch (e) {} });
-      const now = Date.now(); if (lvl > 0.06) egHold = now + 450;
-      const want = now < egHold ? (cuVol > 100 ? 5 : 40) : 100;
-      if (want !== egLvl) { egLvl = want; try { call.mic.setVolume(want); } catch (e) {} }
+      const now = Date.now(); if (lvl > 0.12) egHold = now + 300;
+      const want = now < egHold ? (cuVol > 130 ? 55 : 75) : 100;
+      const next = Math.round(egCur + (want - egCur) * 0.35);
+      if (Math.abs(next - egCur) >= 2 || (next !== egCur && next === want)) { egCur = next; try { call.mic.setVolume(egCur); } catch (e) {} }
     }, 100);
+    /* presence for meeting attendance: every 30 s while in the call (5 minutes in the call = present) */
+    const beat = () => { try { sb.rpc('yg_call_beat', { p_msg: channel }).then(() => {}, () => {}); } catch (e) {} };
+    beat(); call.beat = setInterval(beat, 30000);
+    call.beatVis = () => { if (document.visibilityState === 'visible' && call.client) beat(); };
+    document.addEventListener('visibilitychange', call.beatVis);
     call.timer = setInterval(() => {
       const t = Math.floor((Date.now() - call.start) / 1000);
       const el = document.getElementById('ctime'); if (el && Object.keys(call.remotes).length) el.textContent = fmt(t);
@@ -185,7 +191,7 @@ drawCallGrid = function () {
   const ids = Object.keys(call.remotes);
   const ccnt = document.getElementById('ccnt'); if (ccnt && ids.length > 1) ccnt.textContent = '👥 ' + (ids.length + 1) + ' জন';
   const hasVid = ids.some(uid => { const r = call.remotes[uid]; return r.user && r.user.hasVideo && r.user.videoTrack; });
-  if (ids.length <= 1 && !hasVid) {
+  if (ids.length <= 1 && !hasVid && !cu.grp) {
     const uid = ids[0]; const n = uid ? nameForUid(Number(uid)) : cu.title; const pid = uid ? idForUid(Number(uid)) : cu.title;
     const status = !call.start ? 'সংযোগ হচ্ছে…' : !uid ? 'কল করা হচ্ছে…' : (call.start ? fmt(Math.floor((Date.now() - call.start) / 1000)) : '');
     g.className = 'cgrid'; g.style.display = 'block';
@@ -193,14 +199,15 @@ drawCallGrid = function () {
     return;
   }
   g.style.display = '';
-  g.className = 'cgrid n' + Math.min(ids.length, 4);
-  g.innerHTML = ids.map(uid => { const r = call.remotes[uid], hasV = r.user && r.user.hasVideo && r.user.videoTrack; const n = nameForUid(Number(uid));
+  g.className = 'cgrid n' + Math.min(ids.length + 1, 4);
+  const me = state.profile || {};
+  g.innerHTML = `<div class="ctile ${cu.talking.me ? 'talk' : ''}" data-tuid="me"><div class="cav">${avatar(me.full_name || 'আপনি', me.id, 76)}</div><span class="cname">আপনি${call.start ? '' : ' · সংযোগ হচ্ছে…'}</span>${cu.micOff ? '<span class="cu-mb">' + I.mutedBadge + '</span>' : ''}</div>` + ids.map(uid => { const r = call.remotes[uid], hasV = r.user && r.user.hasVideo && r.user.videoTrack; const n = nameForUid(Number(uid));
     return `<div class="ctile ${cu.talking[uid] ? 'talk' : ''}" data-tuid="${uid}">${hasV ? `<div class="rv" id="rv-${uid}"></div>` : `<div class="cav">${avatar(n, idForUid(Number(uid)), 76)}</div>`}<span class="cname">${esc(n)}</span>${cu.muted[uid] ? '<span class="cu-mb">' + I.mutedBadge + '</span>' : ''}</div>`; }).join('');
   ids.forEach(uid => { const r = call.remotes[uid]; if (r.user && r.user.hasVideo && r.user.videoTrack) { const el = document.getElementById('rv-' + uid); if (el) r.user.videoTrack.play(el); } });
 };
 
 const _leave = leaveCall;
-leaveCall = async function (silent) { clearInterval(call.echoGuard); call.echoGuard = null; const cv = document.getElementById('cuvol'); if (cv) cv.remove(); const p = document.getElementById('uxcallpill'); if (p) p.hidden = true; return _leave(silent === true); };
+leaveCall = async function (silent) { clearInterval(call.echoGuard); call.echoGuard = null; clearInterval(call.beat); call.beat = null; if (call.beatVis) { document.removeEventListener('visibilitychange', call.beatVis); call.beatVis = null; } const cv = document.getElementById('cuvol'); if (cv) cv.remove(); const p = document.getElementById('uxcallpill'); if (p) p.hidden = true; return _leave(silent === true); };
 }
 
 /* 🔔 Ringtone for incoming calls (phone-style double ring, loops until answered/declined) */
