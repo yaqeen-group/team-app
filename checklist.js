@@ -48,7 +48,7 @@ async function ckRender(taskId, t) {
   };
   box.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => {
     const it = items.find(x => x.id === b.dataset.ck); if (!it) return;
-    if (it.done) { if (confirm('এই ঘরের টিক তুলে নেবেন?')) tick(it.id, false); return; }
+    if (it.done) { if (isMgr() && t.assigned_to !== state.profile.id) return ygRejectItem(it, () => viewTask(taskId), () => tick(it.id, false)); if (confirm('এই ঘরের টিক তুলে নেবেন?')) tick(it.id, false); return; }
     if (it.need_photo && it.need_link) return sheet('<h3>🔗📷 ' + esc(it.label) + '</h3><label>পেজের লিংক দিন</label><input class="in" id="cklk2" type="url" inputmode="url" placeholder="https://facebook.com/..." autocomplete="off"><label>স্ক্রিনশট বেছে নিন</label><input class="in" id="ckph2" type="file" accept="image/*"><div class="mut" style="font-size:12px;margin-top:6px">যে পেজে পাঠিয়েছেন তার লিংক আর পাঠানো মেসেজের স্ক্রিনশট — দুটোই লাগবে।</div><button class="btn" id="ckpok2">লিংক ও স্ক্রিনশট দিয়ে টিক দিন</button>', (el, close) => {
       const bt = el.querySelector('#ckpok2');
       bt.onclick = async () => {
@@ -90,6 +90,29 @@ async function ckRender(taskId, t) {
     });
   });
 }
+
+/* ❌ admin reject: the item opens again, −5, the member is told why; the rejected link can't be sent again */
+const RJ_REASONS = ['লিংক খুললে পোস্ট পাওয়া যায়নি', 'ভুল বা অন্য পেজের লিংক', 'কাজ আসলে করা হয়নি', 'আগের/পুরোনো পোস্টের লিংক', 'স্ক্রিনশট আর লিংক মেলে না'];
+window.ygRejectItem = function (it, after, untick) {
+  const lk = it.link && !/^proof:/.test(it.link) ? it.link : '';
+  sheet('<h3>❌ রিজেক্ট করবেন?</h3><div style="font-size:13px;margin-bottom:6px"><b>' + esc(it.label || '') + '</b>' + (lk ? '<br><a href="' + esc(lk) + '" target="_blank" rel="noopener" style="color:#2563eb;word-break:break-all;font-size:12px">' + esc(lk) + '</a>' : '') + '</div>'
+    + '<div id="rjc" style="display:flex;flex-wrap:wrap;gap:6px">' + RJ_REASONS.map(r => '<button type="button" class="chip" style="border:1px solid #fecaca;background:#fef2f2;color:#991b1b;border-radius:999px;padding:5px 10px;font-size:12px">' + esc(r) + '</button>').join('') + '</div>'
+    + '<label>কারণ (সদস্য এটা দেখবেন)</label><textarea class="in" id="rjr" rows="2" placeholder="কেন রিজেক্ট করছেন"></textarea>'
+    + '<button class="btn" id="rjgo" style="background:#B91C1C">❌ রিজেক্ট করুন — ঘর খুলবে, −৫</button>'
+    + (untick ? '<button class="btn ghost" id="rjun">শুধু টিক তুলে নিন (শাস্তি ছাড়া)</button>' : ''), (el, close) => {
+    const r = el.querySelector('#rjr');
+    el.querySelectorAll('#rjc button').forEach(b => b.onclick = () => { r.value = b.textContent; });
+    if (untick) el.querySelector('#rjun').onclick = () => { close(); untick(); };
+    const bt = el.querySelector('#rjgo');
+    bt.onclick = async () => {
+      const why = r.value.trim(); if (why.length < 3) return toast('কারণ লিখুন');
+      bt.disabled = true; bt.textContent = 'রিজেক্ট হচ্ছে…';
+      const { error } = await sb.rpc('yg_item_reject', { p_item: it.id || it.iid, p_reason: why, p_penalty: true });
+      if (error) { bt.disabled = false; bt.textContent = '❌ রিজেক্ট করুন — ঘর খুলবে, −৫'; return toast(friendlyError(error)); }
+      close(); toast('❌ রিজেক্ট হয়েছে — ঘর খুলেছে, −৫ কাটা হয়েছে, সদস্যকে জানানো হয়েছে'); if (after) after(true);
+    };
+  });
+};
 
 /* task detail: add the checklist; refresh every 20 s while open so admins see ticks live */
 const _vtCk = viewTask;

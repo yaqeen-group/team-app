@@ -10,6 +10,12 @@ let pfDay = null;
 
 async function mark(kind, row, verdict, el) {
   const uid = row.uid, nm = (ui.people[uid] || {}).full_name || 'সদস্য';
+  if (verdict === 'fake' && row.done && window.ygRejectItem) {
+    return ygRejectItem({ id: row.iid, label: row.label, link: row.link }, async () => {
+      if (kind === 'rnd') await sb.from('yg_proof_reviews').upsert({ item_id: row.iid, user_id: uid, day: row.day, verdict: 'fake', reviewed_by: state.profile.id, reviewed_at: new Date().toISOString() }, { onConflict: 'item_id' });
+      const a = el.querySelector('.pf-a'); if (a) a.outerHTML = '<div class="pf-done" style="color:#B91C1C">❌ রিজেক্ট (ঘর খুলেছে, −৫)</div>';
+    });
+  }
   if (verdict === 'fake' && !confirm(nm + '-এর এই প্রুফ ভুয়া ধরা হবে আর −৫ পয়েন্ট কাটা হবে। নিশ্চিত?')) return;
   el.querySelectorAll('button').forEach(b => b.disabled = true);
   let e;
@@ -24,7 +30,9 @@ async function mark(kind, row, verdict, el) {
 }
 const card = (kind, r) => '<div class="pf-c" data-k="' + kind + '" data-id="' + (r.fid || r.iid) + '"><b>' + esc((ui.people[r.uid] || {}).full_name || 'সদস্য') + '</b><div class="pf-m">' + esc(r.task || '') + '</div><div style="font-size:13px;margin-top:3px">' + esc(r.label || '') + '</div>'
   + (r.reason ? '<div class="pf-r">⚠️ ' + esc(r.reason) + '</div>' : '') + '<a class="pf-l" href="' + esc(r.link) + '" target="_blank" rel="noopener">🔗 ' + esc(r.link) + '</a><div class="pf-m">জমা: ' + when(r.at) + '</div>'
-  + (r.verdict ? '<div class="pf-done" style="color:' + (r.verdict === 'ok' ? '#166534' : '#B91C1C') + '">' + (r.verdict === 'ok' ? '✅ ঠিক আছে' : '❌ ভুয়া') + '</div>' : '<div class="pf-a"><button class="pf-ok">✅ ঠিক আছে</button><button class="pf-no">❌ ভুয়া (−৫)</button></div>') + '</div>';
+  + (r.verdict ? '<div class="pf-done" style="color:' + (r.verdict === 'ok' ? '#166534' : '#B91C1C') + '">' + (r.verdict === 'ok' ? '✅ ঠিক আছে' : '❌ ভুয়া') + '</div>' : '<div class="pf-a"><button class="pf-ok">✅ ঠিক আছে</button><button class="pf-no">' + (r.done ? '❌ রিজেক্ট (−৫)' : '❌ ভুয়া (−৫)') + '</button></div>') + '</div>';
+const row1 = r => '<div class="pf-c" data-k="all" data-id="' + r.iid + '" style="padding:8px 10px"><div style="font-size:12.5px"><b style="font-size:12.5px">' + esc(r.label || '') + '</b> <span class="pf-m">· ' + esc(r.task || '') + ' · ' + when(r.at) + '</span></div><a class="pf-l" style="margin-top:3px" href="' + esc(r.link) + '" target="_blank" rel="noopener">🔗 ' + esc(r.link) + '</a>'
+  + (r.verdict === 'fake' ? '<div class="pf-done" style="color:#B91C1C">❌ রিজেক্ট</div>' : '<div class="pf-a" style="margin-top:6px"><button class="pf-no">❌ রিজেক্ট (−৫)</button></div>') + '</div>';
 
 async function view(day) {
   if (!boss()) return;
@@ -41,25 +49,27 @@ async function view(day) {
   const tids = [...new Set([...(fl || []).map(f => f.task_id), ...(its || []).map(i => i.task_id)].filter(Boolean))];
   const { data: tk } = tids.length ? await sb.from('tasks').select('id,title,assigned_to').in('id', tids) : { data: [] };
   const T = {}; (tk || []).forEach(t => T[t.id] = t);
-  const fItems = (fl || []).length ? (await sb.from('yg_task_items').select('id,label').in('id', fl.map(f => f.item_id))).data || [] : [];
-  const FL = {}; fItems.forEach(i => FL[i.id] = i.label);
+  const fItems = (fl || []).length ? (await sb.from('yg_task_items').select('id,label,done').in('id', fl.map(f => f.item_id))).data || [] : [];
+  const FL = {}, FD = {}; fItems.forEach(i => { FL[i.id] = i.label; FD[i.id] = i.done; });
   const ids = (its || []).map(i => i.id);
   const { data: rv } = ids.length ? await sb.from('yg_proof_reviews').select('item_id,verdict').in('item_id', ids) : { data: [] };
   const RV = {}; (rv || []).forEach(r => RV[r.item_id] = r.verdict);
-  const by = {}; (its || []).forEach(i => { const t = T[i.task_id]; if (!t || !t.assigned_to) return; (by[t.assigned_to] = by[t.assigned_to] || []).push({ iid: i.id, uid: t.assigned_to, task: t.title, label: i.label, link: i.link, at: i.done_at, day: pfDay, verdict: RV[i.id] }); });
+  const by = {}; (its || []).forEach(i => { const t = T[i.task_id]; if (!t || !t.assigned_to) return; (by[t.assigned_to] = by[t.assigned_to] || []).push({ iid: i.id, uid: t.assigned_to, task: t.title, label: i.label, link: i.link, at: i.done_at, day: pfDay, verdict: RV[i.id], done: true }); });
   const pick = Object.keys(by).flatMap(u => by[u].sort((a, b) => hash(a.iid + pfDay) - hash(b.iid + pfDay)).slice(0, 3));
-  const flags = (fl || []).map(f => ({ fid: f.id, iid: f.item_id, uid: f.user_id, task: (T[f.task_id] || {}).title, label: FL[f.item_id], link: f.link, at: f.created_at, reason: f.reason }));
+  const flags = (fl || []).map(f => ({ fid: f.id, iid: f.item_id, uid: f.user_id, task: (T[f.task_id] || {}).title, label: FL[f.item_id], link: f.link, at: f.created_at, reason: f.reason, done: !!FD[f.item_id] }));
   const box = document.getElementById('pfb'); if (!box) return;
   box.innerHTML = '<div class="sec">⚠️ সন্দেহজনক (সিস্টেম নিজে ধরেছে) — ' + bn(flags.length) + '</div>' + (flags.map(f => card('flag', f)).join('') || '<div class="empty">কোনো সন্দেহজনক প্রুফ নেই 👍</div>')
     + '<div class="sec" style="margin-top:16px">🎲 দৈবচয়ন চেক — প্রতি জনের ৩টা লিংক</div><div class="rd-nav" style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="btn ghost" id="pfp" style="margin:0;width:auto;padding:8px 12px">‹</button><input class="in" type="date" id="pfd" value="' + pfDay + '" style="margin:0;flex:1"><button class="btn ghost" id="pfn" style="margin:0;width:auto;padding:8px 12px">›</button></div>'
     + '<div class="mut" style="font-size:12px;margin-top:4px">এই দিনে মোট ' + bn((its || []).length) + 'টা লিংক জমা হয়েছে</div>'
-    + (pick.map(r => card('rnd', r)).join('') || '<div class="empty">এই দিনে কোনো লিংক জমা হয়নি</div>');
+    + (pick.map(r => card('rnd', r)).join('') || '<div class="empty">এই দিনে কোনো লিংক জমা হয়নি</div>')
+    + '<div class="sec" style="margin-top:16px">📋 এই দিনের সব লিংক — যেকোনোটা রিজেক্ট করতে পারবেন</div><div class="mut" style="font-size:12px;margin-top:2px">রিজেক্ট করলে ঘর আবার খুলবে, −৫ কাটবে, সদস্য কারণসহ নোটিফিকেশন পাবেন, আর একই লিংক আবার দেওয়া যাবে না।</div>'
+    + Object.keys(by).map(u => '<details style="margin-top:8px"><summary style="font-weight:700;color:#0B2A6F;cursor:pointer;padding:8px 2px">' + esc((ui.people[u] || {}).full_name || 'সদস্য') + ' — ' + bn(by[u].length) + 'টা লিংক</summary>' + by[u].sort((a, b) => String(a.at).localeCompare(String(b.at))).map(row1).join('') + '</details>').join('');
   document.getElementById('pfp').onclick = () => view(addDay(pfDay, -1));
   document.getElementById('pfn').onclick = () => { if (pfDay < todayDhaka()) view(addDay(pfDay, 1)); };
   document.getElementById('pfd').onchange = e => e.target.value && view(e.target.value);
-  const all = { flag: flags, rnd: pick };
+  const all = { flag: flags, rnd: pick, all: Object.values(by).flat() };
   box.querySelectorAll('.pf-c').forEach(el => {
-    const row = all[el.dataset.k].find(r => (r.fid || r.iid) === el.dataset.id); if (!row) return;
+    const row = all[el.dataset.k].find(r => (el.dataset.k === 'all' ? r.iid : (r.fid || r.iid)) === el.dataset.id); if (!row) return;
     const ok = el.querySelector('.pf-ok'), no = el.querySelector('.pf-no');
     if (ok) ok.onclick = () => mark(el.dataset.k, row, 'ok', el);
     if (no) no.onclick = () => mark(el.dataset.k, row, 'fake', el);

@@ -35,7 +35,7 @@ async function openaiStyle(url: string, key: string, model: string, prompt: stri
   const content: any[] = [{ type: "text", text: prompt }];
   if (img) content.push({ type: "image_url", image_url: { url: img } });
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-    body: JSON.stringify({ model, temperature: 0.2, max_tokens: 2048, ...(jsonMode ? { response_format: { type: "json_object" } } : {}), messages: [{ role: "user", content }] }) });
+    body: JSON.stringify({ model, temperature: 0, max_tokens: 2048, ...(jsonMode ? { response_format: { type: "json_object" } } : {}), messages: [{ role: "user", content }] }) });
   const d = await r.json().catch(() => ({}));
   return { model, ok: r.ok, status: r.status, text: (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || "", err: ((d.error && (d.error.message || d.error)) || "").toString().slice(0, 160) };
 }
@@ -43,7 +43,7 @@ async function gemini(key: string, prompt: string, mime: string, b64: string | n
   const parts: any[] = [{ text: prompt }]; if (b64) parts.push({ inline_data: { mime_type: mime, data: b64 } });
   const model = "gemini-flash-latest";
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + key, { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } }) });
+    body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, responseMimeType: "application/json" } }) });
   const d = await r.json().catch(() => ({}));
   const text = ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).filter((p: any) => !p.thought).map((p: any) => p.text || "").join("");
   return { model, ok: r.ok, status: r.status, text, err: ((d.error && d.error.message) || "").slice(0, 160) };
@@ -102,6 +102,13 @@ const VERIFY = `তুমি একজন কঠোর কিন্তু সৎ
 ছবিটা খুব মনোযোগ দিয়ে, প্রতিটা লেখা পড়ে দেখো। প্রতিটা সমস্যার জন্য বলো সেটা সত্যিই ছবিতে/ক্যাপশনে স্পষ্টভাবে আছে কিনা (real=true/false)। লেখা পুরোপুরি পড়া গেলে "কেটে গেছে" দাবি false। দুইটা নম্বর/লেখা হুবহু এক হলে "মিলছে না" দাবি false।
 তারপর শুধু সত্যিকারের সমস্যাগুলো বিবেচনা করে ব্যানার+ক্যাপশনকে ১০-এর মধ্যে নতুন স্কোর দাও (৭ = অফিসিয়াল পেজে দেওয়ার মতো)।
 শুধু এই JSON দেবে: {"checks":[{"n":1,"real":true,"why":"এক লাইনে কারণ"}],"score":0}`;
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]+/;
+const FOREIGN_CLAIM = /চাইনিজ|চীনা|জাপানি|কোরিয়ান|chinese|japanese|korean|cjk/i;
+async function sha(x: Uint8Array | string): Promise<string> {
+  const data = typeof x === "string" ? new TextEncoder().encode(x) : x;
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", data as BufferSource));
+  return Array.from(h).map(v => v.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -132,6 +139,21 @@ Deno.serve(async (req) => {
         return json({ id: row && row.id, model: "none", score: 0, verdict: "redo", ...note });
       }
     }
+    let mime = "image/jpeg", b64: string | null = null, imgHash = "";
+    if (path) {
+      const { data: f, error: fe } = await admin.storage.from("proofs").download(path);
+      if (fe || !f) return json({ error: "ব্যানার পাওয়া যায়নি" }, 400);
+      mime = f.type || "image/jpeg"; const bytes = new Uint8Array(await f.arrayBuffer()); imgHash = await sha(bytes); b64 = encodeBase64(bytes);
+    }
+    const capHash = await sha(caption.trim());
+    // same banner + same caption as an earlier AI check of this post → same result (no lottery by re-submitting)
+    let prev: any = null;
+    if (b.item_id) {
+      const { data: pv } = await admin.from("yg_post_checks").select("id,score,verdict,result,model").eq("item_id", b.item_id).eq("ai_unavailable", false).order("created_at", { ascending: false }).limit(5);
+      const same = (pv || []).find((r: any) => r.result && r.result.h && r.result.h.img === imgHash && r.result.h.cap === capHash);
+      if (same) { const rr = { ...same.result, repeat: true, summary: "♻️ আগের মতোই একই ব্যানার ও ক্যাপশন — ফলাফল বদলাবে না। " + String(same.result.summary || "") }; return json({ id: same.id, model: same.model, ...rr, score: same.score, verdict: same.verdict }); }
+      prev = (pv || []).find((r: any) => r.verdict !== "ok" && r.result && Array.isArray(r.result.issues) && r.result.issues.some((i: any) => i && (i.severity === "high" || i.severity === "medium")));
+    }
     const official = /ফেসবুক পোস্ট|শিফা/.test(title);
     // learning from the admin: past AI mistakes the admin corrected are shown to the AI as "do not repeat"
     let LESSONS = "";
@@ -147,13 +169,9 @@ Deno.serve(async (req) => {
       if (wrong.length) LESSONS += "\n\n=== আগের ভুল থেকে শেখো: নিচের দাবিগুলো তুমি আগে করেছিলে, কিন্তু অ্যাডমিন ছবি দেখে ব্যানারটা ঠিক বলে পাস করিয়েছেন (দাবিগুলো ভুল ছিল)। এমন দাবি আবার করবে না, যদি না ছবিতে একদম স্পষ্ট দেখো ===\n" + wrong.join("\n");
       if (missed.length) LESSONS += "\n\n=== অ্যাডমিন যেসব সত্যিকারের সমস্যার কারণে ব্যানার বাতিল করেছেন — এগুলো খেয়াল রাখবে ===\n" + missed.join("\n");
     } catch (_) {}
-    const prompt = RULES + (official ? STRICT : "") + HONEST + LESSONS + "\n\n---\nটাস্ক: " + title + "\nটপিক: " + topic + "\nক্যাপশন:\n" + (caption || "(ক্যাপশন দেওয়া হয়নি)") + "\nব্যানার: " + (path ? "সাথে দেওয়া ছবি" : "(ব্যানার দেওয়া হয়নি — শুধু ক্যাপশন যাচাই করো, banner_match null)");
-    let mime = "image/jpeg", b64: string | null = null;
-    if (path) {
-      const { data: f, error: fe } = await admin.storage.from("proofs").download(path);
-      if (fe || !f) return json({ error: "ব্যানার পাওয়া যায়নি" }, 400);
-      mime = f.type || "image/jpeg"; b64 = encodeBase64(new Uint8Array(await f.arrayBuffer()));
-    }
+    let PRIOR = "";
+    if (prev) PRIOR = "\n\n=== এই পোস্টের আগের চেকে নিচের সমস্যাগুলো ধরা পড়েছিল (স্কোর " + prev.score + ")। নতুন ব্যানার/ক্যাপশনে প্রতিটা সত্যিই ঠিক হয়েছে কিনা মনোযোগ দিয়ে দেখো। যেটা এখনো আছে সেটা আবার issue হিসেবে একই severity-তে দেবে; যেটা ঠিক হয়েছে সেটা good-এ লিখবে ===\n" + prev.result.issues.filter((i: any) => i && i.severity !== "low").slice(0, 6).map((i: any, k: number) => (k + 1) + ". [" + i.severity + "/" + (i.where || "") + "] " + String(i.text || "").slice(0, 300)).join("\n");
+    const prompt = RULES + (official ? STRICT : "") + HONEST + LESSONS + PRIOR + "\n\n---\nটাস্ক: " + title + "\nটপিক: " + topic + "\nক্যাপশন:\n" + (caption || "(ক্যাপশন দেওয়া হয়নি)") + "\nব্যানার: " + (path ? "সাথে দেওয়া ছবি" : "(ব্যানার দেওয়া হয়নি — শুধু ক্যাপশন যাচাই করো, banner_match null)");
     const img = b64 ? "data:" + mime + ";base64," + b64 : null;
     const tries: (() => Promise<Att>)[] = [];
     if (GROQ) for (const m of await groqModels(GROQ)) tries.push(() => openaiStyle("https://api.groq.com/openai/v1/chat/completions", GROQ!, m, prompt, img, false));
@@ -199,12 +217,27 @@ Deno.serve(async (req) => {
         break;
       }
     }
+    // foreign script in the caption is checked by code, not by the AI
+    if (!Array.isArray(out.issues)) out.issues = [];
+    const cj = caption.match(CJK);
+    if (cj) {
+      const at = caption.indexOf(cj[0]); const snip = caption.slice(Math.max(0, at - 15), at + cj[0].length + 5).replace(/\s+/g, " ");
+      out.issues = out.issues.filter((i: any) => !(i && FOREIGN_CLAIM.test(String(i.text || ""))));
+      out.issues.unshift({ severity: "high", where: "caption", text: "ক্যাপশনে চাইনিজ/জাপানি/কোরিয়ান অক্ষর আছে (সিস্টেম যাচাই করেছে): \"" + snip + "\" — \"" + cj[0] + "\" মুছে বাংলা শব্দ দিন। ChatGPT থেকে কপি করলে এমন হয়।", code: true });
+      score = Math.min(score, 6);
+    } else {
+      const before = out.issues.length;
+      out.issues = out.issues.filter((i: any) => !(i && i.where !== "banner" && FOREIGN_CLAIM.test(String(i.text || ""))));
+      if (FOREIGN_CLAIM.test(String(out.summary || ""))) out.summary = String(out.summary).replace(/[^।.]*(চাইনিজ|চীনা|জাপানি|কোরিয়ান|Chinese|Japanese|Korean)[^।.]*[।.]?/gi, "").trim() || "ক্যাপশনে কোনো বিদেশি (চাইনিজ ইত্যাদি) অক্ষর নেই — সিস্টেম যাচাই করেছে।";
+      if (out.issues.length < before) { out.code_removed = (out.code_removed || 0) + before - out.issues.length; if (!out.issues.some((i: any) => i && i.severity === "high") && score < 7 && score >= 5) score = 7; }
+    }
     if (official && Array.isArray(out.issues) && out.issues.filter((i: any) => i && i.severity === "high").length >= 2) score = Math.min(score, 6);
     const verdict = score >= 7 ? "ok" : score >= 4 ? "fix" : "redo";
-    out.score = score; out.verdict = verdict;
+    out.score = score; out.verdict = verdict; out.h = { img: imgHash, cap: capHash };
     const { data: row } = await admin.from("yg_post_checks").insert({ user_id: user.id, task_id: b.task_id || null, item_id: b.item_id || null, topic, caption, image_path: path, model: used, score, verdict, result: out }).select("id").single();
     return json({ id: row && row.id, model: used, attempts: lastErr.slice(0, 900), ...out });
   } catch (e) {
     return json({ error: "সার্ভার সমস্যা", detail: String(e).slice(0, 200) }, 500);
   }
 });
+
