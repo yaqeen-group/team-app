@@ -1,6 +1,6 @@
 /* 📜 show-cause letters: admin issues → member replies with PDF/image → only admins (and the member) can see */
 {
-const SC_ST = { pending: ['⏳', 'জবাব বাকি', '#d97706'], submitted: ['📩', 'জবাব জমা হয়েছে', '#2563eb'], closed: ['✅', 'নিষ্পত্তি হয়েছে', '#16a34a'], withdrawn: ['↩️', 'প্রত্যাহার করা হয়েছে', '#64748b'] };
+const SC_ST = { draft: ['📝', 'খসড়া — আপনার অনুমতির অপেক্ষায় (সদস্য এখনো দেখেননি)', '#7c3aed'], pending: ['⏳', 'জবাব বাকি', '#d97706'], submitted: ['📩', 'জবাব জমা হয়েছে', '#2563eb'], closed: ['✅', 'নিষ্পত্তি হয়েছে', '#16a34a'], withdrawn: ['↩️', 'প্রত্যাহার করা হয়েছে', '#64748b'] };
 const scMe = () => state.profile && state.profile.id;
 const scDT = d => new Date(d).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
 const scNm = u => (ui.people && ui.people[u] && ui.people[u].full_name) || 'সদস্য';
@@ -43,7 +43,7 @@ async function viewShowcause() {
   const { data, error } = await q;
   const box = document.getElementById('scb'); if (!box) return;
   if (error) { box.innerHTML = '<div class="msg err">' + esc(friendlyError(error)) + '</div>'; return; }
-  const list = data || [];
+  const list = (data || []).sort((a, b) => (a.status === 'draft' ? 0 : 1) - (b.status === 'draft' ? 0 : 1));
   const files = await Promise.all(list.map(s => s.file_path ? scSigned(s.file_path) : null));
   const dls = await Promise.all(list.map(s => s.file_path ? scSigned(s.file_path, (scNm(s.user_id) + ' - শোকজের জবাব - ' + (s.submitted_at || '').slice(0, 10)).replace(/[\\/:*?"<>|]/g, '') + (/pdf/.test(s.file_mime || '') ? '.pdf' : /png/.test(s.file_mime || '') ? '.png' : '.jpg')) : null));
   const card = (s, i) => {
@@ -62,6 +62,7 @@ async function viewShowcause() {
           + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" style="margin:0;text-decoration:none" href="' + esc(files[i]) + '" target="_blank" rel="noopener">📄 খুলুন</a>' + '<button type="button" class="btn sm scdl" style="margin:0;background:#16a34a" data-p="' + esc(s.file_path) + '" data-n="' + esc(scFn(s)) + '" data-u="' + esc(dls[i] || '') + '">⬇️ ডাউনলোড</button>' + (s.drive_url && s.drive_url !== 'sheet' ? '<a class="btn sm ghost" style="margin:0;text-decoration:none" href="' + esc(s.drive_url) + '" target="_blank" rel="noopener">Drive ↗</a>' : '') + '</div>' : '')
         + '</div>';
     }
+    if (adm && s.status === 'draft') h += '<div class="two" style="margin-top:8px"><button class="btn" data-apv="' + s.id + '" style="margin-top:0;padding:9px">✅ অনুমতি দিন — পাঠান</button><button class="btn ghost" data-dis="' + s.id + '" style="margin-top:0;padding:9px;color:#dc2626">🗑 বাদ দিন</button></div>';
     if (!adm && s.status === 'pending') h += '<button class="btn" data-rep="' + s.id + '">📩 জবাব জমা দিন (PDF / ছবি)</button>';
     if (adm && s.status === 'submitted') h += '<button class="btn ghost" data-close="' + s.id + '" style="margin-top:8px">✅ নিষ্পত্তি (Close) করুন</button>';
     if (adm && (s.status === 'pending' || s.status === 'submitted')) h += '<div class="two" style="margin-top:8px">' + (s.status === 'pending' ? '<button class="btn ghost" data-ext="' + s.id + '" style="margin-top:0;padding:9px">⏳ সময় বাড়ান</button>' : '<span></span>') + '<button class="btn ghost" data-wd="' + s.id + '" style="margin-top:0;padding:9px;color:#dc2626">↩️ প্রত্যাহার (মওকুফ)</button></div>';
@@ -76,6 +77,16 @@ async function viewShowcause() {
     if (note === null) return;
     const { error: e } = await sb.rpc('yg_sc_withdraw', { p_id: b.dataset.wd, p_note: note.trim() || null }); if (e) return toast(friendlyError(e));
     toast('শোকজ প্রত্যাহার করা হয়েছে ✓'); viewShowcause();
+  });
+  box.querySelectorAll('[data-apv]').forEach(b => b.onclick = async () => {
+    if (!confirm('শোকজটা সদস্যের কাছে পাঠাবেন? জবাবের সময় এখন থেকে ১২ ঘণ্টা।')) return;
+    const { error: e } = await sb.rpc('yg_sc_approve', { p_id: b.dataset.apv }); if (e) return toast(friendlyError(e));
+    toast('✅ শোকজ পাঠানো হয়েছে — সদস্য নোটিফিকেশন পাবেন'); viewShowcause();
+  });
+  box.querySelectorAll('[data-dis]').forEach(b => b.onclick = async () => {
+    if (!confirm('এই শোকজটা পাঠাবেন না? সদস্য কিছুই জানবেন না, কোনো পয়েন্টও কাটবে না।')) return;
+    const { error: e } = await sb.rpc('yg_sc_discard', { p_id: b.dataset.dis }); if (e) return toast(friendlyError(e));
+    toast('বাদ দেওয়া হয়েছে'); viewShowcause();
   });
   box.querySelectorAll('[data-ext]').forEach(b => b.onclick = async () => {
     const h = prompt('জবাবের সময় কত ঘণ্টা বাড়াবেন? (১–১৬৮)', '24'); if (h === null) return;
