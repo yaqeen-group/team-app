@@ -26,9 +26,31 @@ async function decide(m, ok, after) {
   toast(ok ? '✅ অনুমোদিত — ১০টা পেজ খুলে গেছে' : '❌ বাতিল করা হয়েছে'); if (after) after();
 }
 
+const paceKind = t => /(পেজে মার্কেটিং|ইনভাইট)/.test(t || '') ? 'page' : /কমেন্ট/.test(t || '') ? 'comment' : /গ্রুপ পোস্ট/.test(t || '') ? 'group' : null;
+async function paceSlots(taskId) { try { const { data } = await sb.rpc('yg_pace_slots', { p_task: taskId }); return data || []; } catch (e) { return []; } }
 window.ygCkAfter = async function (taskId, t, items, box, can) {
   const tm = await taskMeta(taskId);
-  if (!isPage(tm.title) || Date.parse(tm.created_at) < CUTOFF) return;
+  const pk = paceKind(tm.title);
+  if (!pk || Date.parse(tm.created_at) < CUTOFF) return;
+  if (!document.getElementById('pmcss')) document.head.insertAdjacentHTML('beforeend', CSS);
+  const slots = await paceSlots(taskId);
+  const sorted0 = [...items].sort((a, b) => a.pos - b.pos);
+  /* lock icons on parts that are not open yet */
+  sorted0.forEach((it, k) => { const sl = slots.find(x => k + 1 >= x.pos_from && k + 1 <= x.pos_to); if (!sl || it.done || Date.now() >= Date.parse(sl.open_at)) return; const el = box && box.querySelector('[data-ck="' + it.id + '"]'); if (!el) return; el.classList.add('pmlock'); const bx = el.querySelector('.ck-b'); if (bx) bx.textContent = '⏰'; });
+  if (pk !== 'page') {
+    const now = Date.now();
+    let h = '<div class="pm" id="pmbox"><h4>⏰ সময়সূচি — সারাদিনে ভাগ করে</h4><div class="mut" style="font-size:11.5px;line-height:1.5">একবারে সব করলে ফেসবুক আইডি লক হয়। প্রতিটা অংশ নির্দিষ্ট সময়ে খুলবে; শেষ সময়ের পর ৩০ মিনিট সুযোগ, তারপর শেষ না করা পর্যন্ত প্রতি ১০ মিনিটে −১ পয়েন্ট।' + (pk === 'group' ? ' পরপর দুইটা গ্রুপ পোস্টের মাঝে কমপক্ষে ৩ মিনিট বিরতি লাগবে।' : '') + '</div>';
+    slots.forEach(sl => {
+      const part = sorted0.slice(sl.pos_from - 1, sl.pos_to), done = part.every(x => x.done), o = Date.parse(sl.open_at), d = Date.parse(sl.due_at);
+      const cls = done ? 'pm-ok' : now < o ? 'pm-lock' : now > d + 30 * 60000 ? 'pm-no' : 'pm-wait';
+      const st = done ? '✅ সম্পন্ন' : now < o ? '🔒 খুলবে ' + hm(new Date(o)) : now > d + 30 * 60000 ? '⚠️ সময় পার — পয়েন্ট কাটছে' : '⏳ এখন করুন — শেষ ' + hm(new Date(d));
+      h += '<div class="pm-b ' + cls + '">' + (pk === 'comment' ? 'কমেন্ট ' + bn((sl.pos_from - 1) * 10 + 1) + '–' + bn(sl.pos_to * 10) : 'পোস্ট ' + bn(sl.pos_from) + '–' + bn(sl.pos_to)) + ' · ' + hm(new Date(o)) + ' – ' + hm(new Date(d)) + ' · ' + st + '</div>';
+    });
+    h += '</div>';
+    const old0 = document.getElementById('pmbox'); if (old0) old0.remove();
+    if (box) box.insertAdjacentHTML('beforebegin', h);
+    return;
+  }
   if (!document.getElementById('pmcss')) document.head.insertAdjacentHTML('beforeend', CSS);
   const { data: ms } = await sb.from('yg_page_msgs').select('*').eq('task_id', taskId).order('created_at');
   const msgs = ms || [], nb = Math.ceil(items.length / 10);
@@ -44,9 +66,9 @@ window.ygCkAfter = async function (taskId, t, items, box, can) {
   });
   let nextB = 0; while (ok[nextB]) nextB++;
   const mine = tm.assigned_to === state.profile.id;
-  let h = '<div class="pm" id="pmbox"><h4>✉️ পেজের মেসেজ — প্রতি ১০টা পেজে নতুন মেসেজ</h4><div class="mut" style="font-size:11.5px;line-height:1.5">একসাথে অনেক মেসেজ বা একই মেসেজ বারবার পাঠালে ফেসবুক আইডি লক করে দেয়। তাই সকাল ৮টা থেকে রাত ১১টার মধ্যে ১০টা করে পেজ নির্দিষ্ট সময়ে খুলবে, আর দুইটা পেজের মাঝে কমপক্ষে ৩ মিনিট বিরতি লাগবে। প্রতি ১০টার আগে নতুন মেসেজ জমা দিন — অ্যাডমিন অনুমোদন দিলে খুলবে।</div>';
+  let h = '<div class="pm" id="pmbox"><h4>✉️ পেজের মেসেজ — প্রতি ১০টা পেজে নতুন মেসেজ</h4><div class="mut" style="font-size:11.5px;line-height:1.5">একসাথে অনেক মেসেজ বা একই মেসেজ বারবার পাঠালে ফেসবুক আইডি লক করে দেয়। তাই সকাল ৮টা থেকে রাত ১১টার মধ্যে ১০টা করে পেজ নির্দিষ্ট সময়ে খুলবে, আর দুইটা পেজের মাঝে কমপক্ষে ৩ মিনিট বিরতি লাগবে। প্রতিটা ১০-এর শেষ সময়ের পর ৩০ মিনিট সুযোগ, তারপর প্রতি ১০ মিনিটে −১ পয়েন্ট। প্রতি ১০টার আগে নতুন মেসেজ জমা দিন — অ্যাডমিন অনুমোদন দিলে খুলবে।</div>';
   for (let b = 0; b < nb; b++) {
-    const at = slotAt(tm.due_date, nb, b), open = Date.now() >= at.getTime();
+    const sl = slots.find(x => x.b === b), at = new Date(sl ? sl.open_at : Date.now()), open = Date.now() >= at.getTime();
     const r = 'পেজ ' + bn(b * 10 + 1) + '–' + bn(Math.min((b + 1) * 10, items.length)) + ' · ⏰ ' + hm(at) + (open ? '' : ' থেকে খুলবে');
     if (ok[b]) h += '<div class="pm-b pm-ok">✅ ' + r + ' — অনুমোদিত<q>' + esc(ok[b].body) + '</q></div>';
     else if (pending && pending.batch === b) h += '<div class="pm-b pm-wait" data-pm="' + pending.id + '">⏳ ' + r + ' — অনুমোদনের অপেক্ষায় (' + when(pending.created_at) + ')<q>' + esc(pending.body) + '</q>' + (boss() ? '<div class="pm-a"><button class="pm-y" style="background:#dcfce7;color:#166534">✅ অনুমোদন</button><button class="pm-n" style="background:#fee2e2;color:#991b1b">❌ বাতিল</button></div>' : '') + '</div>';
