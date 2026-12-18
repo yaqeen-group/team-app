@@ -86,13 +86,13 @@ window.viewAppeals = viewAppeals;
 /* ---------- 📊 weekly review (managers) ---------- */
 const wkStart = d => { const x = new Date(d + 'T00:00:00Z'), back = (x.getUTCDay() + 1) % 7; return dateAdd(d, -back); };
 async function viewWeekReview(ws) {
-  const box = shell('📊 সাপ্তাহিক রিভিউ', () => viewAdmin());
+  const box = shell('📊 সাপ্তাহিক রিভিউ', () => viewAdmin()); try { box.setAttribute('data-noi18n', '1'); } catch (e) {}
   ws = ws || wkStart(todayDhaka()); const we = dateAdd(ws, 6);
   const [{ data: st, error }, { data: rv }] = await Promise.all([sb.rpc('yg_week_stats', { p_from: ws, p_to: we }), sb.from('yg_week_review').select('*').eq('week_start', ws).maybeSingle()]);
   if (error) { box.innerHTML = '<div class="msg err">' + esc(friendlyError(error)) + '</div>'; return; }
   const f = d => new Date(d + 'T00:00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' });
-  box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn sm ghost" id="wkp" style="margin:0">‹ আগের</button><b>' + f(ws) + ' – ' + f(we) + '</b><button class="btn sm ghost" id="wkn" style="margin:0">পরের ›</button></div>'
-    + '<table class="tm-t"><thead><tr><th>সদস্য</th><th>শেষ</th><th>দেরিতে</th><th>বাকি দেরি</th><th>+ / −</th></tr></thead><tbody>'
+  box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><button class="btn sm ghost" id="wkp" style="margin:0;width:auto;flex:0 0 auto;padding:8px 14px">‹ আগের</button><b style="white-space:nowrap;font-size:15px;padding:0 8px">' + f(ws) + ' – ' + f(we) + '</b><button class="btn sm ghost" id="wkn" style="margin:0;width:auto;flex:0 0 auto;padding:8px 14px">পরের ›</button></div>'
+    + '<table class="tm-t"><thead><tr><th>সদস্য</th><th>সম্পন্ন</th><th>দেরিতে</th><th>বাকি পড়ে আছে</th><th>পয়েন্ট + / −</th></tr></thead><tbody>'
     + (st || []).map(r => '<tr><td>' + esc(r.full_name) + '</td><td>' + bn(r.done) + '</td><td class="' + (r.done_late ? 'tm-bad' : '') + '">' + bn(r.done_late) + '</td><td class="' + (r.open_overdue ? 'tm-bad' : '') + '">' + bn(r.open_overdue) + '</td><td><span class="tm-good">+' + bn(r.plus) + '</span> / <span class="tm-bad">−' + bn(r.minus) + '</span></td></tr>').join('') + '</tbody></table>'
     + '<label>✅ এই সপ্তাহে কী ভালো হলো</label><textarea class="in" id="wk1" style="min-height:70px">' + esc(rv ? rv.wins || '' : '') + '</textarea>'
     + '<label>🚧 কোথায় আটকে আছি</label><textarea class="in" id="wk2" style="min-height:70px">' + esc(rv ? rv.blockers || '' : '') + '</textarea>'

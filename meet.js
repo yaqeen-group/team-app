@@ -324,9 +324,9 @@ viewMenu = function () {
 const _vaMt = viewAdmin;
 viewAdmin = async function () {
   const pr = _vaMt(); const t = document.querySelector('.tiles');
-  if (t && !document.getElementById('x-df')) {
-    t.insertAdjacentHTML('afterbegin', '<button class="tile hl" id="x-df"><span class="ic">📥</span><b>দৈনিক সম্পূর্ণ রিপোর্ট</b><small>সব কিছু এক PDF-এ</small></button><button class="tile hl" id="x-mt"><span class="ic">🎙️</span><b>মিটিং হাজিরা</b><small>সকাল ৯:১৫ · সন্ধ্যা ৭:০০</small></button>');
-    document.getElementById('x-df').onclick = dfSheet; document.getElementById('x-mt').onclick = () => viewMeetings();
+  if (t && !document.getElementById('x-mt')) {
+    t.insertAdjacentHTML('afterbegin', '<button class="tile hl" id="x-mt"><span class="ic">🎙️</span><b>মিটিং হাজিরা</b><small>সকাল ৯:১৫ · সন্ধ্যা ৭:০০</small></button>');
+    document.getElementById('x-mt').onclick = () => viewMeetings();
   }
   return pr;
 };
