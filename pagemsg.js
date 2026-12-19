@@ -23,7 +23,7 @@ async function decide(m, ok, after) {
   if (!ok) { note = prompt('কেন বাতিল করছেন? (সদস্য দেখবেন)'); if (!note || !note.trim()) return; }
   const { error } = await sb.rpc('yg_page_msg_decide', { p_id: m.id, p_ok: ok, p_note: note });
   if (error) return toast(friendlyError(error));
-  toast(ok ? '✅ অনুমোদিত — ১০টা পেজ খুলে গেছে' : '❌ বাতিল করা হয়েছে'); if (after) after();
+  toast(ok ? '✅ অনুমোদিত — নির্ধারিত সময়ে ১০টা পেজ খুলবে' : '❌ বাতিল করা হয়েছে'); if (after) after();
 }
 
 const paceKind = t => /(পেজে মার্কেটিং|ইনভাইট)/.test(t || '') ? 'page' : /কমেন্ট/.test(t || '') ? 'comment' : /গ্রুপ পোস্ট/.test(t || '') ? 'group' : null;
@@ -51,12 +51,11 @@ window.ygCkAfter = async function (taskId, t, items, box, can) {
     if (box) box.insertAdjacentHTML('beforebegin', h);
     return;
   }
-  if (!document.getElementById('pmcss')) document.head.insertAdjacentHTML('beforeend', CSS);
   const { data: ms } = await sb.from('yg_page_msgs').select('*').eq('task_id', taskId).order('created_at');
   const msgs = ms || [], nb = Math.ceil(items.length / 10);
-  const ok = {}; msgs.filter(m => m.status === 'approved').forEach(m => ok[m.batch] = m);
-  const pending = msgs.find(m => m.status === 'pending');
-  const lastNo = msgs.filter(m => m.status === 'rejected').slice(-1)[0];
+  const ok = {}, pend = {}, rej = {};
+  msgs.forEach(m => { if (m.status === 'approved') ok[m.batch] = m; else if (m.status === 'pending') pend[m.batch] = m; else rej[m.batch] = m; });
+  const imgs = await pmImgs(msgs);
   const sorted = [...items].sort((a, b) => a.pos - b.pos);
   /* lock icons on the pages of batches without an approved message */
   sorted.forEach((it, k) => {
@@ -64,41 +63,57 @@ window.ygCkAfter = async function (taskId, t, items, box, can) {
     const el = box && box.querySelector('[data-ck="' + it.id + '"]'); if (!el) return;
     el.classList.add('pmlock'); const bx = el.querySelector('.ck-b'); if (bx) bx.textContent = '🔒';
   });
-  let nextB = 0; while (ok[nextB]) nextB++;
   const mine = tm.assigned_to === state.profile.id;
-  let h = '<div class="pm" id="pmbox"><h4>✉️ পেজের মেসেজ — প্রতি ১০টা পেজে নতুন মেসেজ</h4><div class="mut" style="font-size:11.5px;line-height:1.5">একসাথে অনেক মেসেজ বা একই মেসেজ বারবার পাঠালে ফেসবুক আইডি লক করে দেয়। তাই সকাল ৮টা থেকে রাত ১১টার মধ্যে ১০টা করে পেজ নির্দিষ্ট সময়ে খুলবে, আর দুইটা পেজের মাঝে কমপক্ষে ৩ মিনিট বিরতি লাগবে। প্রতিটা ১০-এর শেষ সময়ের পর ৩০ মিনিট সুযোগ, তারপর প্রতি ১০ মিনিটে −১ পয়েন্ট। প্রতি ১০টার আগে নতুন মেসেজ জমা দিন — অ্যাডমিন অনুমোদন দিলে খুলবে।</div>';
+  let h = '<div class="pm" id="pmbox"><h4>✉️ পেজের মেসেজ — প্রতি ১০টা পেজে নতুন মেসেজ ও পোস্টার</h4><div class="mut" style="font-size:11.5px;line-height:1.5">প্রতি ১০টা পেজের জন্য একটা নতুন মেসেজ আর সাথে যে পোস্টার পাঠাবেন, দুটোই অনুমোদন নিতে হবে। চাইলে সারাদিনের সব মেসেজ সকালেই একসাথে জমা দিতে পারেন। অনুমোদন হলেও প্রতিটা ১০ খুলবে তার নির্দিষ্ট সময়ে; একবার খুললে আর লক হবে না। দুইটা পেজের মাঝে কমপক্ষে ৩ মিনিট বিরতি লাগবে। শেষ সময়ের পর ৩০ মিনিট সুযোগ, তারপর প্রতি ১০ মিনিটে −১ (অনুমোদন বাকি থাকলে পয়েন্ট কাটে না)।</div>';
   for (let b = 0; b < nb; b++) {
     const sl = slots.find(x => x.b === b), at = new Date(sl ? sl.open_at : Date.now()), open = Date.now() >= at.getTime();
     const r = 'পেজ ' + bn(b * 10 + 1) + '–' + bn(Math.min((b + 1) * 10, items.length)) + ' · ⏰ ' + hm(at) + (open ? '' : ' থেকে খুলবে');
-    if (ok[b]) h += '<div class="pm-b pm-ok">✅ ' + r + ' — অনুমোদিত<q>' + esc(ok[b].body) + '</q></div>';
-    else if (pending && pending.batch === b) h += '<div class="pm-b pm-wait" data-pm="' + pending.id + '">⏳ ' + r + ' — অনুমোদনের অপেক্ষায় (' + when(pending.created_at) + ')<q>' + esc(pending.body) + '</q>' + (boss() ? '<div class="pm-a"><button class="pm-y" style="background:#dcfce7;color:#166534">✅ অনুমোদন</button><button class="pm-n" style="background:#fee2e2;color:#991b1b">❌ বাতিল</button></div>' : '') + '</div>';
-    else { h += '<div class="pm-b pm-lock">🔒 ' + r + ' — মেসেজ জমা দেওয়া হয়নি</div>'; if (b > nextB) { h += ''; } }
+    const m = ok[b] || pend[b];
+    const pic = m && imgs[m.image_path] ? '<a href="' + esc(imgs[m.image_path]) + '" target="_blank" rel="noopener"><img src="' + esc(imgs[m.image_path]) + '" style="display:block;max-width:160px;max-height:160px;border-radius:8px;margin-top:5px;border:1px solid #e2e8f0"></a>' : '';
+    if (ok[b]) h += '<div class="pm-b pm-ok">✅ ' + r + ' — অনুমোদিত<q>' + esc(ok[b].body) + '</q>' + pic + '</div>';
+    else if (pend[b]) h += '<div class="pm-b pm-wait" data-pm="' + pend[b].id + '">⏳ ' + r + ' — অনুমোদনের অপেক্ষায় (' + when(pend[b].created_at) + ')<q>' + esc(pend[b].body) + '</q>' + pic + (boss() ? '<div class="pm-a"><button class="pm-y" style="background:#dcfce7;color:#166534">✅ অনুমোদন</button><button class="pm-n" style="background:#fee2e2;color:#991b1b">❌ বাতিল</button></div>' : '') + '</div>';
+    else {
+      h += '<div class="pm-b ' + (rej[b] ? 'pm-no' : 'pm-lock') + '">🔒 ' + r + ' — ' + (rej[b] ? 'মেসেজ বাতিল হয়েছে: ' + esc(rej[b].admin_note || '') + ' — নতুন করে দিন' : 'মেসেজ জমা দেওয়া হয়নি')
+        + (mine ? '<button class="btn sm pm-w" data-b="' + b + '" style="margin:6px 0 0;padding:6px 10px">✏️ মেসেজ ও পোস্টার জমা দিন</button><div class="pm-f" data-f="' + b + '" style="display:none"><textarea class="in" rows="4" placeholder="পুরো মেসেজটা লিখুন (আগের মেসেজ থেকে আলাদা)"></textarea><label style="display:block;font-size:12px;font-weight:700;margin-top:6px">🖼️ যে পোস্টার পাঠাবেন</label><input type="file" accept="image/*" class="in" style="margin-top:4px"><button class="btn pm-s" style="margin-top:6px">অনুমোদনের জন্য পাঠান</button></div>' : '') + '</div>';
+    }
   }
-  if (lastNo && !pending) h += '<div class="pm-b pm-no">❌ শেষ মেসেজটা বাতিল হয়েছে: ' + esc(lastNo.admin_note || '') + '</div>';
-  if (mine && !pending && nextB < nb) h += '<label style="margin-top:8px;display:block;font-size:12.5px;font-weight:700">পেজ ' + bn(nextB * 10 + 1) + '–' + bn(Math.min((nextB + 1) * 10, items.length)) + '-এ যে মেসেজ পাঠাবেন</label><textarea class="in" id="pmtx" rows="4" placeholder="পুরো মেসেজটা লিখুন (আগের মেসেজ থেকে আলাদা)"></textarea><button class="btn" id="pmgo" style="margin-top:6px">অনুমোদনের জন্য পাঠান</button>';
   h += '</div>';
   const old = document.getElementById('pmbox'); if (old) old.remove();
   if (box) box.insertAdjacentHTML('beforebegin', h);
   const pb = document.getElementById('pmbox'); if (!pb) return;
   const refresh = () => viewTask(taskId);
   pb.querySelectorAll('[data-pm]').forEach(el => { const m = msgs.find(x => x.id === el.dataset.pm); const y = el.querySelector('.pm-y'), n = el.querySelector('.pm-n'); if (y) y.onclick = () => decide(m, true, refresh); if (n) n.onclick = () => decide(m, false, refresh); });
-  const go = document.getElementById('pmgo');
-  if (go) go.onclick = async () => {
-    const v = document.getElementById('pmtx').value.trim(); if (v.length < 40) return toast('মেসেজ কমপক্ষে ৪০ অক্ষরের হতে হবে');
-    go.disabled = true; go.textContent = 'পাঠানো হচ্ছে…';
-    const { data: rs, error } = await sb.rpc('yg_page_msg_submit', { p_task: taskId, p_body: v });
-    if (error) { go.disabled = false; go.textContent = 'অনুমোদনের জন্য পাঠান'; return toast(friendlyError(error)); }
-    if (rs && rs.blocked) { go.disabled = false; go.textContent = 'অনুমোদনের জন্য পাঠান'; return alert(rs.msg); }
-    toast('✉️ পাঠানো হয়েছে — অ্যাডমিন অনুমোদন দিলে ১০টা পেজ খুলবে'); refresh();
-  };
+  pb.querySelectorAll('.pm-w').forEach(w => w.onclick = () => { const f = pb.querySelector('[data-f="' + w.dataset.b + '"]'); f.style.display = f.style.display === 'none' ? 'block' : 'none'; });
+  pb.querySelectorAll('.pm-f').forEach(f => {
+    const go = f.querySelector('.pm-s');
+    go.onclick = async () => {
+      const v = f.querySelector('textarea').value.trim(), file = f.querySelector('input[type=file]').files[0], b = +f.dataset.f;
+      if (v.length < 40) return toast('মেসেজ কমপক্ষে ৪০ অক্ষরের হতে হবে');
+      if (!file || !/^image\//.test(file.type)) return toast('মেসেজের সাথে যে পোস্টার পাঠাবেন, সেটার ছবি দিন');
+      if (file.size > 10 * 1024 * 1024) return toast('ছবি ১০ MB-এর কম হতে হবে');
+      go.disabled = true; go.textContent = 'পাঠানো হচ্ছে…';
+      const reset = () => { go.disabled = false; go.textContent = 'অনুমোদনের জন্য পাঠান'; };
+      const path = state.profile.id + '/pm/' + taskId + '-' + b + '-' + Date.now() + '.' + ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg');
+      const { error: ue } = await sb.storage.from('proofs').upload(path, file, { contentType: file.type, upsert: false });
+      if (ue) { reset(); return toast(friendlyError(ue)); }
+      const { data: rs, error } = await sb.rpc('yg_page_msg_submit', { p_task: taskId, p_body: v, p_batch: b, p_image: path });
+      if (error) { reset(); return toast(friendlyError(error)); }
+      if (rs && rs.blocked) { reset(); return alert(rs.msg); }
+      toast('✉️ পাঠানো হয়েছে — অনুমোদন হলে নির্ধারিত সময়ে পেজগুলো খুলবে'); refresh();
+    };
+  });
 };
+async function pmImgs(list) {
+  const ps = [...new Set(list.map(m => m.image_path).filter(Boolean))]; if (!ps.length) return {};
+  try { const { data } = await sb.storage.from('proofs').createSignedUrls(ps, 3600); const o = {}; (data || []).forEach(x => { if (x.signedUrl) o[x.path] = x.signedUrl; }); return o; } catch (e) { return {}; }
+}
 
 /* admin: all pending messages in one place */
 async function view() {
   if (!boss()) return;
   cleanupChannels(); await loadPeople();
   if (!document.getElementById('pmcss')) document.head.insertAdjacentHTML('beforeend', CSS);
-  $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>✉️ মেসেজ অনুমোদন</h1></div><div class="pad" style="padding-top:6px"><div class="mut" style="font-size:12.5px;line-height:1.55">অনুমোদন দিলে সদস্যের পরের ১০টা পেজ খুলে যাবে। দেরি করলে তাদের কাজ আটকে থাকবে — তাই নোটিফিকেশন এলে দ্রুত দেখুন।</div><div id="pmb"><div class="cen"><div class="spin dark"></div></div></div></div>';
+  $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>✉️ মেসেজ অনুমোদন</h1></div><div class="pad" style="padding-top:6px"><div class="mut" style="font-size:12.5px;line-height:1.55">সদস্যরা সারাদিনের মেসেজ ও পোস্টার আগেই জমা দিতে পারেন — একসাথে দেখে অনুমোদন দিন। অনুমোদিত ১০টা পেজ নির্ধারিত সময়ে খুলবে।</div><div id="pmb"><div class="cen"><div class="spin dark"></div></div></div></div>';
   document.getElementById('bk').onclick = () => go('admin');
   const since = new Date(Date.now() - 2 * 864e5).toISOString();
   const [{ data: pend }, { data: done }] = await Promise.all([
@@ -106,11 +121,19 @@ async function view() {
     sb.from('yg_page_msgs').select('*').neq('status', 'pending').gte('decided_at', since).order('decided_at', { ascending: false }).limit(30)
   ]);
   const nm = u => esc((ui.people[u] || {}).full_name || 'সদস্য');
-  const card = (m, act) => '<div class="pm-b ' + (m.status === 'approved' ? 'pm-ok' : m.status === 'rejected' ? 'pm-no' : 'pm-wait') + '" data-pm="' + m.id + '" style="background-color:#fff;border:1px solid #e2e8f0"><b>' + nm(m.user_id) + '</b> · পেজ ' + bn(m.batch * 10 + 1) + '–' + bn(m.batch * 10 + 10) + ' · ' + when(m.created_at) + '<q>' + esc(m.body) + '</q>'
+  const imgs = await pmImgs([...(pend || []), ...(done || [])]);
+  const card = (m, act) => '<div class="pm-b ' + (m.status === 'approved' ? 'pm-ok' : m.status === 'rejected' ? 'pm-no' : 'pm-wait') + '" data-pm="' + m.id + '" style="background-color:#fff;border:1px solid #e2e8f0"><b>' + nm(m.user_id) + '</b> · পেজ ' + bn(m.batch * 10 + 1) + '–' + bn(m.batch * 10 + 10) + ' · ' + when(m.created_at) + '<q>' + esc(m.body) + '</q>' + (imgs[m.image_path] ? '<a href="' + esc(imgs[m.image_path]) + '" target="_blank" rel="noopener"><img src="' + esc(imgs[m.image_path]) + '" style="display:block;max-width:200px;max-height:200px;border-radius:8px;margin-top:5px;border:1px solid #e2e8f0"></a>' : (m.image_path ? '' : '<div style="margin-top:3px;color:#b45309">পোস্টার নেই</div>'))
     + (m.admin_note ? '<div style="margin-top:3px">নোট: ' + esc(m.admin_note) + '</div>' : '') + (act ? '<div class="pm-a"><button class="pm-y" style="background:#dcfce7;color:#166534">✅ অনুমোদন</button><button class="pm-n" style="background:#fee2e2;color:#991b1b">❌ বাতিল</button></div>' : '') + '</div>';
   const box = document.getElementById('pmb'); if (!box) return;
-  box.innerHTML = '<div class="sec">⏳ অপেক্ষায় — ' + bn((pend || []).length) + '</div>' + ((pend || []).map(m => card(m, true)).join('') || '<div class="empty">কোনো মেসেজ অপেক্ষায় নেই 👍</div>')
+  box.innerHTML = '<div class="sec">⏳ অপেক্ষায় — ' + bn((pend || []).length) + '</div>' + ((pend || []).length > 1 ? '<button class="btn" id="pmall" style="margin:6px 0 4px;background:#16a34a">✅ সবগুলো অনুমোদন দিন (' + bn(pend.length) + ')</button>' : '') + ((pend || []).map(m => card(m, true)).join('') || '<div class="empty">কোনো মেসেজ অপেক্ষায় নেই 👍</div>')
     + '<div class="sec" style="margin-top:14px">সাম্প্রতিক সিদ্ধান্ত</div>' + ((done || []).map(m => card(m, false)).join('') || '<div class="empty">—</div>');
+  const all = document.getElementById('pmall');
+  if (all) all.onclick = async () => {
+    if (!confirm('অপেক্ষায় থাকা ' + bn(pend.length) + 'টা মেসেজ (পোস্টারসহ) একসাথে অনুমোদন দেবেন?')) return;
+    all.disabled = true; all.textContent = 'অনুমোদন হচ্ছে…'; let bad = 0;
+    for (const m of pend) { const { error } = await sb.rpc('yg_page_msg_decide', { p_id: m.id, p_ok: true, p_note: null }); if (error) bad++; }
+    toast(bad ? bad + 'টা অনুমোদন করা যায়নি' : '✅ সবগুলো অনুমোদিত'); view();
+  };
   box.querySelectorAll('[data-pm]').forEach(el => { const m = (pend || []).find(x => x.id === el.dataset.pm); if (!m) return; el.querySelector('.pm-y').onclick = () => decide(m, true, view); el.querySelector('.pm-n').onclick = () => decide(m, false, view); });
 }
 window.ygPageMsgs = view;
