@@ -2811,7 +2811,7 @@ async function viewLeave() {
   el.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { if (!confirm('আবেদনটা বাতিল করবেন?')) return; const { error } = await sb.from('leave_requests').update({ status: 'cancelled' }).eq('id', b.dataset.cancel); if (error) return toast(friendlyError(error)); toast('বাতিল করা হয়েছে'); viewLeave(); });
   el.querySelectorAll('[data-decide]').forEach(b => b.onclick = () => decideLeave(list.find(l => l.id === b.dataset.id), b.dataset.decide));
 }
-const LV_SCOPE = [['full', '🗓️ পুরো দিন'], ['morning', '🌅 শুধু সকালের মিটিং'], ['night', '🌙 শুধু রাতের মিটিং'], ['hours', '⏱️ নির্দিষ্ট কয়েক ঘণ্টা'], ['reduce', '✂️ ছুটি না, শুধু কাজ কমানো']];
+const LV_SCOPE = [['full', '🗓️ পুরো দিন'], ['morning', '🌅 শুধু সকালের মিটিং'], ['night', '🌙 শুধু রাতের মিটিং'], ['hours', '⏱️ নির্দিষ্ট কয়েক ঘণ্টা'], ['reduce', '✂️ ছুটি না, শুধু কাজ কমানো'], ['remote', '🏠 অফিসে আসব না, অনলাইনের কাজ করব']];
 const lvT = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return bnNum(h % 12 || 12) + ':' + String(m).padStart(2, '0').replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) + (h < 12 ? ' AM' : ' PM'); };
 const lvScopeTxt = l => { const s = l.scope || 'full'; return s === 'hours' ? '⏱️ ' + lvT(l.from_time) + ' – ' + lvT(l.to_time) : (LV_SCOPE.find(x => x[0] === s) || LV_SCOPE[0])[1]; };
 function leaveCard(l, showName) {
@@ -2822,7 +2822,7 @@ function leaveCard(l, showName) {
       <span>📅 ${fmtDate(l.start_date)}${n > 1 ? ' → ' + fmtDate(l.end_date) : ''} · ${bnNum(n)} দিন · ${lvScopeTxt(l)}</span></div><span class="lst ${sc}">${si} ${sl}</span></div>
     <div class="lq"><b>কী সমস্যা / কেন ছুটি লাগবে:</b> ${esc(l.reason)}</div>
     <div class="ltags"><span class="${l.urgency}">${l.urgency === 'urgent' ? '🚨' : l.urgency === 'important' ? '❗' : '🟢'} ${URGENCY[l.urgency]}</span>${l.may_extend ? '<span>⏳ ছুটি বাড়তে পারে</span>' : ''}${l.handover ? `<span>🤝 কাজ সামলাবে: ${esc(l.handover)}</span>` : ''}${l.doc_link ? `<a href="${esc(l.doc_link)}" target="_blank" rel="noopener">📎 ডকুমেন্ট</a>` : ''}</div>
-    ${(l.reduce || []).length ? `<div class="lq"><b>✂️ কাজ কমানো:</b> ${(l.reduce || []).map(r => esc(r.title) + ' — ' + bnNum(r.from) + ' → ' + bnNum(r.to) + ' ঘর').join(' · ')}</div>` : ''}
+    ${(l.reduce || []).length ? `<div class="lq"><b>✂️ কাজ কমানো:</b> ${(l.reduce || []).map(r => esc(r.title) + ' — ' + bnNum(r.from) + ' → ' + bnNum(r.to) + ' ঘর' + (r.asked != null && r.asked !== r.to ? ' (চেয়েছিলেন ' + bnNum(r.asked) + ')' : '')).join(' · ')}</div>` : ''}
     ${(l.keep || []).length ? `<div class="lq"><b>📌 ছুটিতেও করতে হবে:</b> ${(l.keep || []).length}টা কাজ (মওকুফ হবে না)</div>` : ''}
     ${l.admin_note ? `<div class="msg ${l.status === 'approved' ? 'ok' : 'info'}" style="margin-top:8px;font-size:13px">💬 অ্যাডমিন: ${esc(l.admin_note)}</div>` : ''}
     ${l.status === 'pending' && l.user_id === state.profile.id && !showName ? `<div class="two"><button class="smallbtn red" data-cancel="${l.id}">আবেদন বাতিল</button></div>` : ''}
@@ -2852,7 +2852,7 @@ function leaveForm() {
     let scope = 'full';
     const sum = () => { const s = el.querySelector('#ls').value, e = el.querySelector('#le').value, n = s && e && e >= s ? daysBetween(s, e) : 0; let t = '';
       if (scope === 'hours') { const a = el.querySelector('#lft').value, b = el.querySelector('#ltt').value; const m = a && b ? (parseInt(b) * 60 + parseInt(b.slice(3))) - (parseInt(a) * 60 + parseInt(a.slice(3))) : 0; t = m > 0 ? bnNum(n) + ' দিন × প্রতিদিন ' + bnNum(Math.floor(m / 60)) + ' ঘণ্টা' + (m % 60 ? ' ' + bnNum(m % 60) + ' মিনিট' : '') + ' — শুধু এই সময়ের কাজ মওকুফ হবে' : 'শেষ সময় শুরুর পরে দিন'; }
-      else if (scope === 'reduce') t = bnNum(n) + ' দিন · অফিস ও সব কাজ চলবে, শুধু নিচে বেছে নেওয়া কাজ কমবে'; else t = bnNum(n) + ' দিন · ' + (scope === 'full' ? 'পুরো দিনের সব কাজ, মিটিং ও হাজিরা মওকুফ হবে' : scope === 'morning' ? 'শুধু সকালের মিটিং মওকুফ হবে — বাকি সব কাজ করতে হবে' : 'শুধু রাতের মিটিং মওকুফ হবে — বাকি সব কাজ করতে হবে');
+      else if (scope === 'remote') t = bnNum(n) + ' দিন · অফিসে হাজিরা লাগবে না; সব অনলাইন কাজ ও মিটিং নিয়মমতো করতে হবে'; else if (scope === 'reduce') t = bnNum(n) + ' দিন · অফিস ও সব কাজ চলবে, শুধু নিচে বেছে নেওয়া কাজ কমবে'; else t = bnNum(n) + ' দিন · ' + (scope === 'full' ? 'পুরো দিনের সব কাজ, মিটিং ও হাজিরা মওকুফ হবে' : scope === 'morning' ? 'শুধু সকালের মিটিং মওকুফ হবে — বাকি সব কাজ করতে হবে' : 'শুধু রাতের মিটিং মওকুফ হবে — বাকি সব কাজ করতে হবে');
       el.querySelector('#lsum').textContent = '🧮 ' + t; };
     pick('lt', v => type = v); pick('lu', v => urg = v); pick('lsc', v => { scope = v; el.querySelector('#lhrs').style.display = v === 'hours' ? 'flex' : 'none'; sum(); });
     el.querySelector('#ls').onchange = e => { const le = el.querySelector('#le'); if (le.value < e.target.value) le.value = e.target.value; sum(); };
@@ -2876,6 +2876,7 @@ function decideLeave(l, status) {
   if (!l) return;
   sheet(`<h3>${status === 'approved' ? '✅ ছুটি মঞ্জুর' : '❌ ছুটি নামঞ্জুর'}</h3><p class="mut">${esc(personName(l.user_id))} · ${fmtDate(l.start_date)}${l.end_date !== l.start_date ? ' → ' + fmtDate(l.end_date) : ''} · ${lvScopeTxt(l)}</p>
     <label>সদস্যকে কিছু বলবেন? (ঐচ্ছিক)</label><textarea class="in" id="dn" maxlength="500" style="min-height:70px" placeholder="${status === 'approved' ? 'যেমন: সুস্থ হয়ে উঠুন' : 'যেমন: এই সপ্তাহে জরুরি কাজ আছে, পরের সপ্তাহে নিন'}"></textarea>
+    ${status === 'approved' && (l.reduce || []).length ? '<label>✂️ কাজ কমানো — কতটা করতে হবে ঠিক করে দিন</label>' + (l.reduce || []).map((r, i) => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1;font-size:13px">${esc(r.title)} <small class="mut">(মোট ${bnNum(r.from)} · চেয়েছেন ${bnNum(r.to)})</small></span><input class="in drn" data-i="${i}" type="number" min="0" max="${r.from}" value="${r.to}" style="width:90px;margin:0"></div>`).join('') + '<div class="mut" style="font-size:12px;margin-top:4px">মোট সংখ্যা রাখলে কাজ কমবে না।</div>' : ''}
     ${status === 'approved' && ['full', 'hours'].includes(l.scope || 'full') ? '<label>📌 ছুটিতেও যে কাজগুলো করতে হবে (মওকুফ হবে না)</label><div id="dkp" class="mut" style="font-size:12.5px">লোড হচ্ছে…</div>' : ''}
     <div class="two"><button class="btn ghost" id="dc">Cancel</button><button class="btn" id="dok" ${status === 'rejected' ? 'style="background:var(--red)"' : ''}>${status === 'approved' ? 'মঞ্জুর করুন' : 'নামঞ্জুর করুন'}</button></div>`, (el, close) => {
     el.querySelector('#dc').onclick = close;
@@ -2883,7 +2884,13 @@ function decideLeave(l, status) {
     if (dkp) sb.rpc('yg_user_templates', { p_user: l.user_id }).then(({ data }) => { const ts = data || []; dkp.innerHTML = ts.length ? ts.map(t => `<label class="check" style="margin-top:4px"><input type="checkbox" class="dkc" value="${t.id}"> ${esc(t.title)}</label>`).join('') : 'কোনো নিয়মিত কাজ নেই'; });
     el.querySelector('#dok').onclick = async () => {
       const keep = [...el.querySelectorAll('.dkc:checked')].map(c => c.value);
-      const { error } = await sb.from('leave_requests').update({ status, admin_note: el.querySelector('#dn').value.trim() || null, keep }).eq('id', l.id);
+      const upd = { status, admin_note: el.querySelector('#dn').value.trim() || null, keep };
+      if (status === 'approved' && (l.reduce || []).length) {
+        const red = (l.reduce || []).map((r, i) => { const inp = el.querySelector('.drn[data-i="' + i + '"]'); const v = inp && inp.value !== '' ? Math.max(0, Math.min(r.from, Math.floor(+inp.value))) : r.to; return Object.assign({}, r, { to: v, asked: r.asked != null ? r.asked : r.to }); }).filter(r => r.to < r.from);
+        if (l.scope === 'reduce' && !red.length && !confirm('কোনো কাজ কমানো হচ্ছে না — তবুও মঞ্জুর করবেন?')) return;
+        upd.reduce = red;
+      }
+      const { error } = await sb.from('leave_requests').update(upd).eq('id', l.id);
       if (error) return toast(friendlyError(error)); close(); toast(status === 'approved' ? 'ছুটি মঞ্জুর করা হয়েছে ✓' : 'আবেদন নামঞ্জুর করা হয়েছে'); viewLeave();
     };
   });
@@ -3237,7 +3244,7 @@ window.viewPerfTeam = viewPerfTeam;
 <script src="targets.js?v=8"></script>
 <script src="ux.js?v=2"></script>
 <script src="fame.js?v=2"></script>
-<script src="meet.js?v=13"></script>
+<script src="meet.js?v=14"></script>
 <script src="notes.js?v=1"></script>
 <script src="checklist.js?v=7"></script>
 <script src="proof.js?v=2"></script>
@@ -3265,7 +3272,7 @@ window.viewPerfTeam = viewPerfTeam;
 <script src="todaytasks.js?v=2"></script>
 <script src="archive.js?v=1"></script>
 <script src="msgtpl.js?v=2"></script>
-<script src="dailynotice.js?v=4"></script>
+<script src="dailynotice.js?v=5"></script>
 <script src="pagemsg.js?v=5"></script>
 <script src="perfscore.js?v=3"></script>
 <script src="privpic.js?v=1"></script>

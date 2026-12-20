@@ -38,7 +38,7 @@ async function viewMeetings(day, mk) {
   const [{ data: rows, error }, { data: cx }, { data: lv }] = await Promise.all([
     sb.from('yg_meeting_att').select('*').eq('day', day).eq('meeting', mk),
     sb.from('yg_meeting_cancel').select('*').eq('day', day).eq('meeting', mk).maybeSingle(),
-    sb.from('leave_requests').select('user_id,status,start_date,end_date').eq('status', 'approved').or('scope.is.null,scope.neq.reduce').lte('start_date', day)]);
+    sb.from('leave_requests').select('user_id,status,start_date,end_date').eq('status', 'approved').or('scope.is.null,scope.not.in.(reduce,remote)').lte('start_date', day)]);
   const cxRpc = async (on, reason) => { const { error: e } = await sb.rpc('yg_meeting_cancel', { p_day: day, p_meeting: mk, p_reason: reason || '', p_cancel: on }); if (e) return toast(friendlyError(e)); toast(on ? 'মিটিং বাতিল করা হয়েছে' : 'বাতিল প্রত্যাহার করা হয়েছে'); viewMeetings(day, mk); };
   if (error) { box.innerHTML = '<div class="msg err">' + esc(friendlyError(error)) + '</div>'; return; }
   const by = {}; (rows || []).forEach(r => by[r.user_id] = r);

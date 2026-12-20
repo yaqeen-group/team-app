@@ -60,7 +60,7 @@ function noticeHTML(day, rows, notes) {
   const logo = new URL('mtm-logo.png', location.href).href;
   const per = rows.map(r => {
     const good = [], bad = [];
-    if (r.leave) good.push('ছুটিতে ছিলেন (' + (r.leave.scope === 'full' || !r.leave.scope ? 'পুরো দিন' : r.leave.scope) + ')');
+    if (r.leave) good.push('ছুটিতে ছিলেন (' + (r.leave.scope === 'full' || !r.leave.scope ? 'পুরো দিন' : ({ morning: 'সকালের মিটিং', night: 'রাতের মিটিং', hours: 'কয়েক ঘণ্টা', remote: 'অফিসে না এসে অনলাইনে কাজ' })[r.leave.scope] || r.leave.scope) + ')');
     if (r.total) (r.done === r.total ? good : bad).push('টাস্ক: ' + bn(r.total) + 'টির মধ্যে ' + bn(r.done) + 'টি সম্পন্ন' + (r.done ? ', সময়মতো ' + bn(r.onTime) + 'টি' : ''));
     r.open.forEach(t => bad.push('অসম্পূর্ণ: ' + t));
     if (r.ai) good.push('AI ব্যানার চেক: ' + bn(r.ai) + 'টি, পাস ' + bn(r.aiPass) + 'টি, গড় ' + bn(r.aiAvg));
