@@ -336,3 +336,13 @@ new MutationObserver(muts => {
 }).observe(document.body, { childList: true, subtree: true });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lkInit); else lkInit();
 }
+
+/* fix: report icon lines invisible after the home redesign; emoji icons looked blurry while animating */
+(function () {
+  if (document.getElementById('lkfix')) return;
+  const st = document.createElement('style'); st.id = 'lkfix';
+  st.textContent = '.qic.lk svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible;position:relative;z-index:1}'
+    + 'em.a-float,em.a-grow,em.a-wave,span.a-wave{animation:none!important;transform:none!important}'
+    + '.hsi,.hci,em.a-float,em.a-grow{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;-webkit-font-smoothing:antialiased}';
+  document.head.appendChild(st);
+})();

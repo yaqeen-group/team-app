@@ -23,7 +23,7 @@ async function collect(day) {
     sb.from('daily_reports').select('user_id').eq('report_date', day),
     sb.from('yg_target_logs').select('user_id,target_id,value').eq('log_date', day),
     sb.from('yg_targets').select('id,label,unit,daily').eq('active', true),
-    sb.from('leave_requests').select('user_id,scope,reason,start_date,end_date').eq('status', 'approved').lte('start_date', day).gte('end_date', day),
+    sb.from('leave_requests').select('user_id,scope,reason,start_date,end_date').eq('status', 'approved').or('scope.is.null,scope.neq.reduce').lte('start_date', day).gte('end_date', day),
     sb.from('yg_item_rejects').select('user_id,reason').gte('created_at', from).lt('created_at', to),
     sb.from('yg_proof_flags').select('user_id,reason').gte('created_at', from).lt('created_at', to)
   ]);
