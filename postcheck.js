@@ -94,7 +94,7 @@ async function decorate(taskId) {
     else {
     const { data: items } = await sb.from('yg_task_items').select('id,label,need_link,done,pos').eq('task_id', taskId).order('pos');
     const ids = (items || []).map(i => i.id);
-    const { data: ch } = ids.length ? await sb.from('yg_post_checks').select('id,item_id,score,verdict,created_at,admin_note,topic,caption,result,ai_unavailable').in('item_id', ids).order('created_at', { ascending: false }) : { data: [] };
+    const { data: ch } = ids.length ? await sb.from('yg_post_checks').select('id,item_id,user_id,score,verdict,created_at,admin_note,admin_verdict,topic,caption,image_path,result,ai_unavailable').in('item_id', ids).order('created_at', { ascending: false }) : { data: [] };
     const last = {}; (ch || []).forEach(c => { if (!last[c.item_id]) last[c.item_id] = c; });
     pcCache = { task: taskId, t, items: items || [], last };
     }
@@ -106,7 +106,7 @@ async function decorate(taskId) {
   pcCache.items.filter(isPostItem).forEach(i => {
     const b = box.querySelector('[data-ck="' + i.id + '"]'); if (!b) return;
     const c = pcCache.last[i.id], done = b.classList.contains('on'); if (c) c.verdict = Number(c.score) >= PASS ? 'ok' : (Number(c.score) >= 4 ? 'fix' : 'redo');
-    const passed = c && (Number(c.score) >= PASS || c.ai_unavailable);
+    const passed = c && (Number(c.score) >= PASS || c.ai_unavailable || c.admin_verdict === 'approved');
     if (!c && (!mine || done)) { if (isMgr() && done && i.need_link) b.insertAdjacentHTML('afterend', '<div class="pc-row"><small class="pc-fix">⚪ AI চেক করা হয়নি</small></div>'); return; }
     if (mine && !done && !passed) {
       b.style.opacity = '.6';
@@ -114,7 +114,7 @@ async function decorate(taskId) {
     }
     b.insertAdjacentHTML('afterend', '<div class="pc-row">' + (mine && !done ? '<button data-tc="' + i.id + '" style="background:#fff;color:#0B2A6F;border-color:#CBD5E1">📋 টপিক কপি</button><button data-pc="' + i.id + '">' + (passed ? '✨ আবার চেক' : '✨ আগে AI চেক করুন') + '</button>' : '')
       + (mine && !done && !passed ? '<small class="pc-redo">🔒 ৭+ না পেলে লিংক দেওয়া যাবে না</small>' : '')
-      + (c && c.ai_unavailable ? '<small class="pc-fix">🟡 AI লিমিট শেষ — অ্যাডমিন রিভিউ' + (mine && !done ? ' · এখন লিংক দিতে পারবেন' : '') + '</small>' : c ? '<small class="pc-' + c.verdict + '">' + VL[c.verdict][0] + ' শেষ চেক: ' + bn(c.score) + '/১০' + (passed && mine && !done ? ' — এখন পোস্ট করে লিংক দিন' : '') + '</small>' + (c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">' + (c.admin_note ? '📝 মন্তব্য দেখুন' : 'বিস্তারিত') + '</button>' : '') : '') + '</div>');
+      + (c && c.admin_verdict === 'approved' && Number(c.score) < PASS ? '<small class="pc-ok">✅ অ্যাডমিন অ্যাপ্রুভ করেছেন' + (mine && !done ? ' — এখন পোস্ট করে লিংক দিন' : '') + '</small>' + (boss() && c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">বিস্তারিত</button>' : '') : c && c.ai_unavailable ? '<small class="pc-fix">🟡 AI লিমিট শেষ — অ্যাডমিন রিভিউ' + (mine && !done ? ' · এখন লিংক দিতে পারবেন' : '') + '</small>' : c ? '<small class="pc-' + c.verdict + '">' + VL[c.verdict][0] + ' শেষ চেক: ' + bn(c.score) + '/১০' + (passed && mine && !done ? ' — এখন পোস্ট করে লিংক দিন' : '') + '</small>' + (c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">' + (c.admin_note ? '📝 মন্তব্য দেখুন' : 'বিস্তারিত') + '</button>' : '') : '') + '</div>');
   });
   box.querySelectorAll('[data-tc]').forEach(btn => btn.onclick = e => { e.stopPropagation(); const it = pcCache.items.find(x => x.id === btn.dataset.tc); if (it) copyTxt(pureTopic(it.label)); });
   box.querySelectorAll('[data-pv]').forEach(btn => btn.onclick = e => { e.stopPropagation(); const c = pcCache.last[btn.dataset.pv]; if (c) detail(c); });
@@ -140,7 +140,7 @@ async function detail(c) {
   sheet('<h3>' + (c.user_id ? nm(c.user_id) : '✨ AI চেক') + '</h3><div class="pc-li"><b>' + esc(c.topic || '') + '</b></div>' + img
     + (c.caption ? '<div class="pc-sec">ক্যাপশন (মেম্বারের)</div><div class="pc-cap">' + esc(c.caption) + '</div>' : '') + resultHtml(c.result || c)
     + (c.admin_note ? '<div class="pc-sec">📝 অ্যাডমিনের মন্তব্য</div><div class="pc-li good">' + esc(c.admin_note) + '</div>' : '')
-    + (boss() && c.id && (c.ai_unavailable || c.admin_verdict) ? '<div class="pc-sec">🟡 AI চেক হয়নি — আপনি ব্যানার দেখে সিদ্ধান্ত দিন</div>' + (c.admin_verdict ? '<div class="pc-li ' + (c.admin_verdict === 'approved' ? 'good' : 'high') + '"><b>' + (c.admin_verdict === 'approved' ? '✅ অ্যাপ্রুভ করা হয়েছে' : '❌ বাতিল করা হয়েছে') + '</b></div>' : '') + '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="pcap" style="margin:0;background:#16a34a">✅ অ্যাপ্রুভ</button><button class="btn" id="pcrj" style="margin:0;background:#dc2626">❌ বাতিল (ঠিক করতে বলুন)</button></div><div class="mut" style="font-size:12px;margin-top:4px">বাতিল করলে নিচের ঘরে কী ঠিক করতে হবে লিখুন — মেম্বারের কাছে নোটিফিকেশন যাবে, আর আবার চেক না করা পর্যন্ত লিংক দিতে পারবে না।</div>' : '')
+    + (boss() && c.id && (c.ai_unavailable || c.admin_verdict || Number(c.score) < PASS) ? '<div class="pc-sec">' + (c.ai_unavailable ? '🟡 AI চেক হয়নি — আপনি ব্যানার দেখে সিদ্ধান্ত দিন' : '🛡️ AI-এর রেটিং ভুল মনে হলে আপনি সিদ্ধান্ত দিন — অ্যাপ্রুভ করলে মেম্বার পোস্ট করে লিংক দিতে পারবেন') + '</div>' + (c.admin_verdict ? '<div class="pc-li ' + (c.admin_verdict === 'approved' ? 'good' : 'high') + '"><b>' + (c.admin_verdict === 'approved' ? '✅ অ্যাপ্রুভ করা হয়েছে' : '❌ বাতিল করা হয়েছে') + '</b></div>' : '') + '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="pcap" style="margin:0;background:#16a34a">✅ অ্যাপ্রুভ</button><button class="btn" id="pcrj" style="margin:0;background:#dc2626">❌ বাতিল (ঠিক করতে বলুন)</button></div><div class="mut" style="font-size:12px;margin-top:4px">বাতিল করলে নিচের ঘরে কী ঠিক করতে হবে লিখুন — মেম্বারের কাছে নোটিফিকেশন যাবে, আর আবার চেক না করা পর্যন্ত লিংক দিতে পারবে না।</div>' : '')
     + (boss() && c.id ? '<div class="pc-sec">📝 আপনার মন্তব্য / আরও যা ঠিক করতে হবে</div><textarea class="in" id="pcnt" maxlength="1000" style="min-height:70px" placeholder="AI-এর বাইরে আর কী বদলাতে হবে লিখুন — মেম্বারের কাছে নোটিফিকেশন যাবে">' + esc(c.admin_note || '') + '</textarea><button class="btn" id="pcns">📨 মেম্বারকে পাঠান</button>' : ''),
   (el2, close) => { bindCopy(el2, c.result || {});
     const rv = async ok => { const nt = (el2.querySelector('#pcnt') || {}).value || ''; if (!ok && nt.trim().length < 2) return toast('কী ঠিক করতে হবে, নিচের মন্তব্যের ঘরে লিখুন'); const { error } = await sb.rpc('yg_post_check_review', { p_id: c.id, p_ok: ok, p_note: nt.trim() || null }); if (error) return toast(friendlyError(error)); c.admin_verdict = ok ? 'approved' : 'rejected'; if (!ok) c.ai_unavailable = false; toast(ok ? '✅ অ্যাপ্রুভ করা হয়েছে' : '❌ বাতিল করা হয়েছে — মেম্বারকে জানানো হয়েছে'); close(); };
