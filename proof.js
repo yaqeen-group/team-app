@@ -72,7 +72,7 @@ async function pfRetry() {
 /* ---------- task detail: proof box + submit flow ---------- */
 const PF_CSS = '<style id="pfcss">.pfb{margin-top:14px;border:1px solid #e3e8ef;border-radius:14px;overflow:hidden;background:#fff}.pfb-h{padding:10px 12px;background:#f4f7fb;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}.pfb-i{padding:9px 12px;border-top:1px solid #eef1f5;font-size:13px;line-height:1.5}.pfb-i a{color:#2563eb;font-weight:600}.pfb-i img{display:block;max-width:100%;max-height:220px;border-radius:8px;margin-top:6px;border:1px solid #e3e8ef}.pfb-i small{display:block;color:#64748b;font-size:11.5px}.pfb-w{padding:9px 12px;border-top:1px solid #eef1f5;font-size:12.5px;color:#b45309;background:#fffbeb}.pfb .btn{margin:10px 12px;width:calc(100% - 24px)}</style>';
 
-async function pfSigned(path) { try { const { data } = await sb.storage.from('proofs').createSignedUrl(path, 3600); return data && data.signedUrl; } catch (e) { return null; } }
+async function pfSigned(path) { try { if (window.ygSign) { const m = await window.ygSign([path]); if (m[path]) return m[path]; } const { data } = await sb.storage.from('proofs').createSignedUrl(path, 3600); return data && data.signedUrl; } catch (e) { return null; } }
 
 async function pfTaskUI(id) {
   if (!document.getElementById('ss')) return;

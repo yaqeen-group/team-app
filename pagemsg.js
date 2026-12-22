@@ -105,7 +105,7 @@ window.ygCkAfter = async function (taskId, t, items, box, can) {
 };
 async function pmImgs(list) {
   const ps = [...new Set(list.map(m => m.image_path).filter(Boolean))]; if (!ps.length) return {};
-  try { const { data } = await sb.storage.from('proofs').createSignedUrls(ps, 3600); const o = {}; (data || []).forEach(x => { if (x.signedUrl) o[x.path] = x.signedUrl; }); return o; } catch (e) { return {}; }
+  try { if (window.ygSign) return await window.ygSign(ps); const { data } = await sb.storage.from('proofs').createSignedUrls(ps, 3600); const o = {}; (data || []).forEach(x => { if (x.signedUrl) o[x.path] = x.signedUrl; }); return o; } catch (e) { return {}; }
 }
 
 /* admin: all pending messages in one place */

@@ -136,7 +136,7 @@ const boss = () => isAdmin() || !!(state.profile && state.profile.observer);
 async function detail(c) {
   css(); await loadPeople(); let img = '';
   const nm = id => esc((ui.people[id] || {}).full_name || 'সদস্য');
-  if (c.image_path) { try { const { data } = await sb.storage.from('proofs').createSignedUrl(c.image_path, 900); if (data) img = '<div class="pc-sec">🖼️ মেম্বারের ব্যানার</div><a href="' + data.signedUrl + '" target="_blank" rel="noopener"><img class="pc-prev" style="max-height:340px;width:100%;object-fit:contain;background:#f8fafc" src="' + data.signedUrl + '"></a><div class="mut" style="font-size:11px">ছবিতে চাপ দিলে বড় করে দেখা যাবে</div>'; } catch (e) {} }
+  if (c.image_path) { try { const data = { signedUrl: (await window.ygSign([c.image_path]))[c.image_path] }; if (data.signedUrl) img = '<div class="pc-sec">🖼️ মেম্বারের ব্যানার</div><a href="' + data.signedUrl + '" target="_blank" rel="noopener"><img class="pc-prev" style="max-height:340px;width:100%;object-fit:contain;background:#f8fafc" src="' + data.signedUrl + '"></a><div class="mut" style="font-size:11px">ছবিতে চাপ দিলে বড় করে দেখা যাবে</div>'; } catch (e) {} }
   sheet('<h3>' + (c.user_id ? nm(c.user_id) : '✨ AI চেক') + '</h3><div class="pc-li"><b>' + esc(c.topic || '') + '</b></div>' + img
     + (c.caption ? '<div class="pc-sec">ক্যাপশন (মেম্বারের)</div><div class="pc-cap">' + esc(c.caption) + '</div>' : '') + resultHtml(c.result || c)
     + (c.admin_note ? '<div class="pc-sec">📝 অ্যাডমিনের মন্তব্য</div><div class="pc-li good">' + esc(c.admin_note) + '</div>' : '')
@@ -173,10 +173,36 @@ async function report() {
       + '<div class="pc-sec">⚪ চেক ছাড়াই পোস্ট করেছে (' + bn(miss.length) + ')</div>' + (miss.length ? miss.map(d => '<div class="pc-li low">' + nm(tm[d.task_id].assigned_to) + ' — ' + esc(cleanTopic(d.label)) + '</div>').join('') : '<div class="mut" style="font-size:12.5px;margin-top:6px">সবাই চেক করে পোস্ট দিয়েছে 👍</div>');
     box.querySelectorAll('[data-x]').forEach(b => b.onclick = () => detail(ch[+b.dataset.x]));
     const ths = [...box.querySelectorAll('[data-th]')];
-    if (ths.length) { try { const { data: su } = await sb.storage.from('proofs').createSignedUrls([...new Set(ths.map(i => i.dataset.th))], 900); const mp = {}; (su || []).forEach(x => { if (x.signedUrl) mp[x.path] = x.signedUrl; }); ths.forEach(i => { if (mp[i.dataset.th]) i.src = mp[i.dataset.th]; }); } catch (e) {} }
+    /* thumbnails load only when scrolled into view, and the same link is reused for days so the phone keeps them in its cache (saves data) */
+    if (ths.length) {
+      const io = new IntersectionObserver(async es => {
+        const vis = es.filter(e => e.isIntersecting).map(e => e.target); if (!vis.length) return;
+        vis.forEach(i => io.unobserve(i));
+        const mp = await window.ygSign(vis.map(i => i.dataset.th));
+        vis.forEach(i => { if (mp[i.dataset.th]) { i.loading = 'lazy'; i.src = mp[i.dataset.th]; } });
+      }, { rootMargin: '200px' });
+      ths.forEach(i => io.observe(i));
+    }
   });
 }
 window.ygPostReport = report;
+/* signed links for proof images, cached for 6 days (same link = the phone's cache works, so images aren't downloaded again) */
+window.ygSign = async function (paths, bucket) {
+  bucket = bucket || 'proofs'; const K = 'yg_su_' + bucket, now = Date.now(), out = {};
+  let m = {}; try { m = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) {}
+  const need = [];
+  [...new Set(paths.filter(Boolean))].forEach(p => { const x = m[p]; if (x && x.e > now + 3600e3) out[p] = x.u; else need.push(p); });
+  if (need.length) {
+    try {
+      const { data } = await sb.storage.from(bucket).createSignedUrls(need, 7 * 86400);
+      (data || []).forEach(x => { if (x && x.signedUrl) { out[x.path] = x.signedUrl; m[x.path] = { u: x.signedUrl, e: now + 6 * 86400e3 }; } });
+      const ks = Object.keys(m).filter(k => m[k].e > now); if (ks.length > 1500) ks.sort((a, b) => m[a].e - m[b].e).slice(0, ks.length - 1200).forEach(k => delete m[k]);
+      Object.keys(m).forEach(k => { if (m[k].e <= now) delete m[k]; });
+      try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) { try { localStorage.removeItem(K); } catch (e2) {} }
+    } catch (e) {}
+  }
+  return out;
+};
 async function openCheck(id) {
   for (let i = 0; i < 20 && !(state.profile && state.profile.id); i++) await new Promise(r => setTimeout(r, 300));
   const { data, error } = await sb.from('yg_post_checks').select('*').eq('id', id).maybeSingle();
