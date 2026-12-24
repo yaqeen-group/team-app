@@ -1093,6 +1093,7 @@ function drawMessages(room, scrollEnd) {
   for (const m of room.msgs) {
     const d = new Date(m.created_at).toDateString();
     if (d !== lastDay) { html += `<div class="day">${d === new Date().toDateString() ? 'Today' : fmtDate(m.created_at)}</div>`; lastDay = d; }
+    if (m.attachment_name === 'yg:card' && window.ygAnn) { html += ygAnn.card(m); continue; }
     const me = m.sender_id === state.profile.id;
     const who = !me && room.conv.type === 'group' ? `<span class="who">${esc(personName(m.sender_id))}</span>` : '';
     let content = '';
@@ -1116,6 +1117,7 @@ function drawMessages(room, scrollEnd) {
   }
   if (!room.msgs.length) html += '<div class="empty">এখনো কোনো মেসেজ নেই। প্রথম মেসেজটা পাঠান 👋</div>';
   ms.innerHTML = html;
+  if (window.ygAnn) setTimeout(() => ygAnn.after(room, ms), 0);
   if (scrollEnd) ms.scrollTop = ms.scrollHeight; else ms.scrollTop = prevTop + (ms.scrollHeight - prevH) * (prevTop < 50 ? 1 : 0);
   const old = document.getElementById('old'); if (old) old.onclick = () => loadMessages(room, true);
   ms.querySelectorAll('[data-prof]').forEach(a => a.onclick = () => memberCard(a.dataset.prof));
@@ -3273,6 +3275,7 @@ window.viewPerfTeam = viewPerfTeam;
 <script src="archive.js?v=1"></script>
 <script src="msgtpl.js?v=2"></script>
 <script src="dailynotice.js?v=6"></script>
+<script src="ann.js?v=1"></script>
 <script src="pagemsg.js?v=7"></script>
 <script src="perfscore.js?v=3"></script>
 <script src="privpic.js?v=1"></script>
