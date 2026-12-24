@@ -24,7 +24,7 @@ async function copyTxt(t) {
   catch (e) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e2) {} a.remove(); }
   toast('📋 টপিক কপি হয়েছে — ChatGPT-তে পেস্ট করে পোস্ট বানান');
 }
-const isPostItem = i => (i.pos == null || i.pos < 200) && !/রিঅ্যাক্ট/.test(i.label || '');
+const isPostItem = i => (i.pos == null || i.pos < 200) && !/রিঅ্যাক্ট/.test(i.label || '') && !/tiktok/i.test(i.label || '');
 
 async function shrink(file) {
   try {
