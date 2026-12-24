@@ -21,6 +21,12 @@
   .annc .ok{color:#15803d}.annc .lt{color:#b45309}
   .annc.lv{background:linear-gradient(135deg,#eef6ff,#fff)}
   .annc.wk{background:linear-gradient(135deg,#fffbe8,#fff)}
+  .ann-rx{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
+  .ann-rx b{font-weight:600;font-size:12.5px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:14px;padding:2px 8px;cursor:pointer}
+  .ann-rx b.me{background:#fff3d6;border-color:#f5b301}
+  .ann-rx .add{font-size:12.5px;border:1px dashed #cbd5e1;border-radius:14px;padding:2px 8px;cursor:pointer;opacity:.8}
+  .ann-pk{display:flex;gap:4px;margin-top:5px;background:#fff;border-radius:18px;padding:4px 6px;box-shadow:0 2px 8px rgba(0,0,0,.15);width:max-content;max-width:100%;flex-wrap:wrap}
+  .ann-pk i{font-style:normal;font-size:22px;cursor:pointer;padding:0 2px;transition:transform .15s}.ann-pk i:active{transform:scale(1.35)}
   .ann-seen{display:block;margin-top:6px;font-size:11.5px;opacity:.7;background:none;border:0;padding:0;cursor:pointer;color:inherit;text-align:left}
   @keyframes annspin{to{transform:rotate(360deg)}}
   @keyframes annpop{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
@@ -46,6 +52,11 @@
     if (c.k === 'congrats') return ['cg', `<div class="flw">💐</div><div class="pic">${avatar(c.name, c.uid, 78)}</div>
       <div class="big">অভিনন্দন, ${first(c.name)}!</div>
       <div>${dm(c.day)} তারিখের নির্ধারিত সব কাজ সফলভাবে সম্পন্ন হয়েছে। 🎉</div>${sig}`];
+    if (c.k === 'meet') {
+      const ST = { ok: ['✅', 'সময়মতো'], late: ['⏰', 'দেরিতে'], absent: ['❌', 'অনুপস্থিত'], leave: ['🏖', 'ছুটিতে'], sick: ['🤒', 'অসুস্থ'], issue: ['⚠️', 'সমস্যা'] };
+      return ['lv', `<div class="ah">🗓️ ${c.m === 'morning' ? 'সকালের' : 'রাতের'} মিটিংয়ের উপস্থিতি</div><div class="tm">${dm(c.day)}</div>
+      ${(c.rows || []).map(r => { const t = ST[r.st] || ['•', r.st]; return `<div class="row">${avatar(r.name, r.uid, 26)}<span style="flex:1">${first(r.name)}</span><span class="${r.st === 'ok' ? 'ok' : 'lt'}">${t[0]} ${t[1]}${r.st === 'late' && r.late ? ' (' + bn(r.late) + ' মি.)' : ''}</span></div>`; }).join('')}${sig}`];
+    }
     if (c.k === 'leave') return ['lv', `<div class="ah">${avatar(c.name, c.uid, 34)}<span>📅 ছুটির বিজ্ঞপ্তি</span></div>
       <div><b>${first(c.name)}</b> ${esc(bn(c.when || ''))} ${esc(c.what || 'ছুটিতে থাকবেন')}।</div>${sig}`];
     if (c.k === 'week') return ['wk', `<div class="ah">🏅 সাপ্তাহিক সম্মাননা</div><div class="tm">${dm(c.from)} – ${dm(c.to)}</div>
@@ -88,7 +99,36 @@
       const { data } = await sb.from('conversation_members').select('user_id,last_read_at').eq('conversation_id', room.conv.id);
       if (data) room.members = data;
     }
-    const others = room.members.filter(x => x.user_id !== '424bc470-af82-41fd-967e-d21089592281');
+    const EM = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🎉', '👏'], me = state.profile.id;
+    const mids = room.msgs.map(m => m.id);
+    const { data: rx } = mids.length ? await sb.from('yg_msg_reactions').select('message_id,user_id,emoji').in('message_id', mids) : { data: [] };
+    const R = {}; (rx || []).forEach(r => (R[r.message_id] = R[r.message_id] || []).push(r));
+    const rxBar = (id) => {
+      const list = R[id] || [], cnt = {};
+      list.forEach(r => cnt[r.emoji] = (cnt[r.emoji] || 0) + 1);
+      const mine = (list.find(r => r.user_id === me) || {}).emoji;
+      const w = document.createElement('div'); w.className = 'ann-rx';
+      w.innerHTML = EM.filter(e => cnt[e]).map(e => `<b data-e="${e}" class="${mine === e ? 'me' : ''}">${e} ${bn(cnt[e])}</b>`).join('') + `<span class="add">${mine ? '✏️' : '😊 রিঅ্যাক্ট'}</span>`;
+      const set = async e => {
+        if (mine === e) await sb.from('yg_msg_reactions').delete().eq('message_id', id).eq('user_id', me);
+        else await sb.from('yg_msg_reactions').upsert({ message_id: id, user_id: me, emoji: e });
+        drawMessages(room, false);
+      };
+      w.onclick = ev => {
+        ev.stopPropagation();
+        const chip = ev.target.closest('b[data-e]');
+        if (chip) return set(chip.dataset.e);
+        if (ev.target.closest('.add')) {
+          const old = w.parentNode.querySelector('.ann-pk'); if (old) { old.remove(); return; }
+          const pk = document.createElement('div'); pk.className = 'ann-pk';
+          pk.innerHTML = EM.map(e => `<i data-e="${e}">${e}</i>`).join('');
+          pk.onclick = x => { x.stopPropagation(); const i = x.target.closest('i[data-e]'); if (i) set(i.dataset.e); };
+          w.after(pk);
+        }
+      };
+      return w;
+    };
+    const others = room.members.filter(x => x.user_id !== '424bc470-af82-41fd-967e-d21089592281' && x.user_id !== '8841d1a0-bb17-4d20-9562-62830ad21be5');
     ms.querySelectorAll('[data-ann] .annc, .bb[data-m]').forEach(el => {
       const id = el.closest('[data-ann]') ? el.closest('[data-ann]').dataset.ann : el.dataset.m;
       const m = room.msgs.find(x => x.id === id); if (!m || el.querySelector('.ann-seen')) return;
@@ -98,8 +138,10 @@
       b.onclick = e => {
         e.stopPropagation();
         const yes = seen.map(x => personName(x.user_id)), no = all.filter(x => !seen.includes(x)).map(x => personName(x.user_id));
-        alert(`👁️ দেখেছেন: ${yes.join(', ') || 'কেউ না'}\n\n⏳ এখনো দেখেননি: ${no.join(', ') || 'কেউ না'}`);
+        const rl = (R[id] || []).map(r => r.emoji + ' ' + personName(r.user_id)).join(', ');
+        alert(`👁️ দেখেছেন: ${yes.join(', ') || 'কেউ না'}\n\n⏳ এখনো দেখেননি: ${no.join(', ') || 'কেউ না'}${rl ? '\n\n😊 রিঅ্যাকশন: ' + rl : ''}`);
       };
+      el.appendChild(rxBar(id));
       el.appendChild(b);
     });
   }
