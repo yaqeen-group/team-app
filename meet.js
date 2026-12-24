@@ -2,7 +2,7 @@
 {
 const MT = [{ k: 'morning', name: 'সকালের মিটিং', t: '09:15' }, { k: 'night', name: 'রাতের মিটিং', t: '19:00' }];
 const MT_GRACE = 5;
-const MT_ST = { cancel: ['🚫', 'মিটিং বাতিল', '#6b7280'], ok: ['✅', 'সময়মতো', '#16a34a'], late: ['⏰', 'দেরিতে', '#d97706'], absent: ['❌', 'অনুপস্থিত', '#dc2626'], leave: ['🏖', 'ছুটিতে', '#2563eb'], sick: ['🤒', 'অসুস্থ / সমস্যা', '#7c3aed'] };
+const MT_ST = { cancel: ['🚫', 'মিটিং বাতিল', '#6b7280'], ok: ['✅', 'সময়মতো', '#16a34a'], late: ['⏰', 'দেরিতে', '#d97706'], absent: ['❌', 'অনুপস্থিত', '#dc2626'], leave: ['🏖', 'ছুটিতে', '#2563eb'], sick: ['🤒', 'অসুস্থ', '#7c3aed'], issue: ['⚠️', 'সমস্যা', '#b45309'] };
 /* local copies (targets.js keeps its helpers block-scoped) */
 const tgDow = d => new Date(d + 'T00:00:00Z').getUTCDay();
 const tgWk = d => dateAdd(d, -((tgDow(d) + 1) % 7));
@@ -49,8 +49,8 @@ async function viewMeetings(day, mk) {
       '<div class="card" style="margin-top:10px;display:flex;justify-content:space-around;text-align:center;font-size:12.5px"><div><b style="font-size:20px;color:#16a34a">' + cnt('ok') + '</b><br>সময়মতো</div><div><b style="font-size:20px;color:#d97706">' + cnt('late') + '</b><br>দেরিতে</div><div><b style="font-size:20px;color:#dc2626">' + cnt('absent') + '</b><br>অনুপস্থিত</div><div><b style="font-size:20px;color:#2563eb">' + cnt('leave') + '</b><br>ছুটি</div><div><b style="font-size:20px;color:#7c3aed">' + cnt('sick') + '</b><br>অসুস্থ/সমস্যা</div><div><b style="font-size:20px">' + un.length + '</b><br>বাকি</div></div>'
       + '<div class="mut" style="font-size:12px;margin-top:6px">শুরু ' + tgT12(m.t) + ' · ' + MT_GRACE + ' মিনিটের পরে যোগ দিলে দেরি (−২), না এলে অনুপস্থিত (−৫)। ছুটি, অসুস্থতা বা জরুরি সমস্যার কারণে আসতে না পারলে কাটে না।</div>'
       + ps.map(p => { const r = by[p.id], s = r && MT_ST[r.status], onLv = mtLeaveOn(lv || [], p.id, day);
-        return '<div class="card" style="margin-top:10px"><div class="row">' + avatar(p.full_name, p.id, 36) + '<div class="rt"><b>' + esc(p.full_name) + '</b><span>' + (s ? '<b style="color:' + s[2] + '">' + s[0] + ' ' + s[1] + '</b>' + (r.join_at && r.status !== 'absent' && r.status !== 'leave' && r.status !== 'sick' ? ' · যোগ ' + tgT12(r.join_at.slice(0, 5)) + (r.late_min > 0 ? ' (' + tgN(r.late_min) + ' মি. পরে)' : '') : '') : (onLv ? '🏖 অনুমোদিত ছুটিতে আছেন' : 'এখনো দেওয়া হয়নি')) + '</span></div></div>'
-          + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-top:8px"><button class="btn ghost" data-in="' + p.id + '" style="margin:0;padding:8px">✅ এসেছে</button><button class="btn ghost" data-ab="' + p.id + '" style="margin:0;padding:8px">❌ আসেনি</button><button class="btn ghost" data-lv="' + p.id + '" style="margin:0;padding:8px">🏖 ছুটি</button><button class="btn ghost" data-sk="' + p.id + '" style="margin:0;padding:8px">🤒 অসুস্থ/সমস্যা</button></div></div>'; }).join('')
+        return '<div class="card" style="margin-top:10px"><div class="row">' + avatar(p.full_name, p.id, 36) + '<div class="rt"><b>' + esc(p.full_name) + '</b><span>' + (s ? '<b style="color:' + s[2] + '">' + s[0] + ' ' + s[1] + '</b>' + (r.note ? ' · <i>' + esc(r.note) + '</i>' : '') + (r.join_at && !['absent', 'leave', 'sick', 'issue'].includes(r.status) ? ' · যোগ ' + tgT12(r.join_at.slice(0, 5)) + (r.late_min > 0 ? ' (' + tgN(r.late_min) + ' মি. পরে)' : '') : '') : (onLv ? '🏖 অনুমোদিত ছুটিতে আছেন' : 'এখনো দেওয়া হয়নি')) + '</span></div></div>'
+          + '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px;font-size:12px"><button class="btn ghost" data-in="' + p.id + '" style="margin:0;padding:8px">✅ এসেছে</button><button class="btn ghost" data-ab="' + p.id + '" style="margin:0;padding:8px">❌ আসেনি</button><button class="btn ghost" data-lv="' + p.id + '" style="margin:0;padding:8px">🏖 ছুটি</button><button class="btn ghost" data-sk="' + p.id + '" style="margin:0;padding:8px 2px">🤒 অসুস্থ</button><button class="btn ghost" data-is="' + p.id + '" style="margin:0;padding:8px 2px">⚠️ সমস্যা</button></div></div>'; }).join('')
       + (un.length ? '<div class="two" style="margin-top:14px"><button class="btn" id="mtall" style="margin-top:0">✅ বাকি সবাই সময়মতো</button><button class="btn ghost" id="mtabs" style="margin-top:0">❌ বাকিরা অনুপস্থিত</button></div>' : '')
       + '<button class="btn ghost" id="mtcx" style="margin-top:14px;color:#dc2626">🚫 এই মিটিং বাতিল করুন</button>');
   document.getElementById('mtd').onchange = e => e.target.value && viewMeetings(e.target.value > today ? today : e.target.value, mk);
@@ -61,7 +61,7 @@ async function viewMeetings(day, mk) {
   if (cx) { document.getElementById('mtunc').onclick = () => cxRpc(false); return; }
   document.getElementById('mtcx').onclick = () => sheet('<h3>🚫 ' + m.name + ' বাতিল (' + tgDate(day) + ')</h3><input class="in" id="mtcr" placeholder="কারণ (যেমন: ক্লায়েন্ট মিটিং, ছুটির দিন)"><div class="mut" style="font-size:12px;margin-top:6px">বাতিল করলে এই মিটিংয়ে দেওয়া সব হাজিরা মুছে যাবে আর কাটা পয়েন্ট (যদি থাকে) ফেরত যাবে। পরে প্রত্যাহারও করা যাবে।</div><button class="btn" id="mtcok" style="background:#dc2626">বাতিল নিশ্চিত করুন</button>', (el, close) => { el.querySelector('#mtcok').onclick = () => { const r = el.querySelector('#mtcr').value; close(); cxRpc(true, r); }; });
   const save = async list => {
-    const { error: e } = await sb.from('yg_meeting_att').upsert(list.map(x => Object.assign({ day, meeting: mk, marked_by: state.profile.id, marked_at: new Date().toISOString(), late_min: 0, join_at: null }, x)), { onConflict: 'day,meeting,user_id' });
+    const { error: e } = await sb.from('yg_meeting_att').upsert(list.map(x => Object.assign({ day, meeting: mk, marked_by: state.profile.id, marked_at: new Date().toISOString(), late_min: 0, join_at: null, note: null }, x)), { onConflict: 'day,meeting,user_id' });
     if (e) return toast(friendlyError(e));
     toast('সেভ হয়েছে ✓'); viewMeetings(day, mk);
   };
@@ -75,7 +75,9 @@ async function viewMeetings(day, mk) {
   });
   box.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => save([{ user_id: b.dataset.ab, status: 'absent' }]));
   box.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => save([{ user_id: b.dataset.lv, status: 'leave' }]));
-  box.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => save([{ user_id: b.dataset.sk, status: 'sick' }]));
+  const why = (u, st, q) => { const n = prompt(q, ''); if (n === null) return; save([{ user_id: u, status: st, note: n.trim() || null }]); };
+  box.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => why(b.dataset.sk, 'sick', 'কী অসুস্থতা? (ঐচ্ছিক)'));
+  box.querySelectorAll('[data-is]').forEach(b => b.onclick = () => why(b.dataset.is, 'issue', 'কী সমস্যা ছিল? (সংক্ষেপে লিখুন)'));
   const all = document.getElementById('mtall');
   if (all) all.onclick = () => save(un.map(p => mtLeaveOn(lv || [], p.id, day) ? { user_id: p.id, status: 'leave' } : { user_id: p.id, status: 'ok', join_at: m.t }));
   const abs = document.getElementById('mtabs');

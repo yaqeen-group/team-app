@@ -18,7 +18,7 @@ async function collect(day) {
   const q = await Promise.all([
     sb.from('tasks').select('id,title,status,assigned_to,due_date,completed_at').gte('due_date', from).lt('due_date', to).limit(1000),
     sb.from('yg_discipline').select('user_id,points,kind,reason,waived').eq('day', day).limit(1000),
-    sb.from('yg_meeting_att').select('user_id,meeting,status,late_min').eq('day', day),
+    sb.from('yg_meeting_att').select('user_id,meeting,status,late_min,note').eq('day', day),
     sb.from('yg_post_checks').select('user_id,score,ai_unavailable').gte('created_at', from).lt('created_at', to).limit(1000),
     sb.from('daily_reports').select('user_id').eq('report_date', day),
     sb.from('yg_target_logs').select('user_id,target_id,value').eq('log_date', day),
@@ -38,7 +38,7 @@ async function collect(day) {
     const done = mine.filter(t => t.status === 'completed'), onTime = done.filter(t => t.completed_at && t.due_date && t.completed_at <= t.due_date);
     const waived = mine.filter(t => /মওকুফ/.test(t.title || ''));
     const disc = dc.filter(d => d.user_id === u && !d.waived);
-    const m = k => { const r = mt.find(x => x.user_id === u && x.meeting === k); return r ? (r.status === 'ok' ? (r.late_min > 0 ? 'দেরি ' + bn(r.late_min) + ' মি.' : 'উপস্থিত') : ({ absent: 'অনুপস্থিত', late: 'দেরি' + (r.late_min > 0 ? ' ' + bn(r.late_min) + ' মি.' : ''), sick: 'অসুস্থ (ছুটি)', leave: 'ছুটি' })[r.status] || r.status) : '—'; };
+    const m = k => { const r = mt.find(x => x.user_id === u && x.meeting === k); return r ? (r.status === 'ok' ? (r.late_min > 0 ? 'দেরি ' + bn(r.late_min) + ' মি.' : 'উপস্থিত') : ({ absent: 'অনুপস্থিত', late: 'দেরি' + (r.late_min > 0 ? ' ' + bn(r.late_min) + ' মি.' : ''), sick: 'অসুস্থ', issue: 'সমস্যা' + (r.note ? ' (' + r.note + ')' : ''), leave: 'ছুটি' })[r.status] || r.status) : '—'; };
     const ai = pc.filter(c => c.user_id === u && !c.ai_unavailable), aiPass = ai.filter(c => c.score >= 7);
     const tgt = tl.filter(l => l.user_id === u && TG[l.target_id]).map(l => TG[l.target_id].label + ' ' + bn(l.value) + (TG[l.target_id].daily ? '/' + bn(TG[l.target_id].daily) : ''));
     return {
