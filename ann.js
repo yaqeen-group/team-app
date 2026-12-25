@@ -58,8 +58,8 @@
       ${(c.rows || []).map(r => { const t = ST[r.st] || ['•', r.st]; return `<div class="row">${avatar(r.name, r.uid, 26)}<span style="flex:1">${first(r.name)}</span><span class="${r.st === 'ok' ? 'ok' : 'lt'}">${t[0]} ${t[1]}${r.st === 'late' && r.late ? ' (' + bn(r.late) + ' মি.)' : ''}</span></div>`; }).join('')}${sig}`];
     }
     if (c.k === 'leave') return ['lv', `<div class="ah">${avatar(c.name, c.uid, 34)}<span>📅 ছুটির বিজ্ঞপ্তি</span></div>
-      <div><b>${first(c.name)}</b> ${esc(bn(c.when || ''))} ${esc(c.what || 'ছুটিতে থাকবেন')}।</div>${sig}`];
-    if (c.k === 'week') return ['wk', `<div class="ah">🏅 সাপ্তাহিক সম্মাননা</div><div class="tm">${dm(c.from)} – ${dm(c.to)}</div>
+      <div><b>${first(c.name)}</b> ${esc(bn(c.when || ''))} ${esc(c.what || 'ছুটিতে থাকবেন')}।</div>${c.mk ? `<div style="margin-top:4px">🔁 বদলি কাজের দিন: <b>${dm(c.mk)}</b></div>` : ''}${sig}`];
+    if (c.k === 'week') return ['wk', `<div class="ah">📊 সাপ্তাহিক রিপোর্ট</div><div class="tm">${dm(c.from)} – ${dm(c.to)}</div>
       ${(c.rows || []).map((r, i) => `<div class="row">${i === 0 && r.g > 0 ? '🥇' : i === 1 && r.g > 0 ? '🥈' : i === 2 && r.g > 0 ? '🥉' : '▫️'} ${avatar(r.name, r.uid, 26)}<span style="flex:1">${first(r.name)}</span><b>${bn(r.g)}/${bn(r.n)} দিন</b></div>`).join('')}
       <div class="tm" style="margin-top:4px">যত দিন দিনের সব কাজ সম্পন্ন হয়েছে</div>${sig}`];
     if (c.k === 'daily') {

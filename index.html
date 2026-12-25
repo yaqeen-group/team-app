@@ -782,7 +782,7 @@ const isAdmin = () => state.profile && state.profile.role === 'admin';
 const isMgr = () => state.profile && ['admin', 'manager'].includes(state.profile.role);
 const COLORS = ['#1E6FE0', '#C2410C', '#1D4ED8', '#7C3AED', '#0B2A6F', '#B45309', '#0E7490', '#9D174D'];
 const colorFor = id => COLORS[[...String(id || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
-const photoOf = id => (window.ygPriv && window.ygPriv[id]) || (id && state.profile && id === state.profile.id && state.profile.avatar_url) || (ui.people[id] && ui.people[id].avatar_url) || null;
+const photoOf = id => (id === '91f05bd7-f8cb-4f57-9317-f51b8eb3efb9' && 'mtm-logo.png') || (window.ygPriv && window.ygPriv[id]) || (id && state.profile && id === state.profile.id && state.profile.avatar_url) || (ui.people[id] && ui.people[id].avatar_url) || null;
 const LV = { master: ['👑', 'মাস্টার', 0], bronze: ['🥉', 'ব্রোঞ্জ', 0], silver: ['🥈', 'সিলভার', 5], gold: ['🥇', 'গোল্ড', 15], platinum: ['💠', 'প্লাটিনাম', 30], diamond: ['💎', 'ডায়মন্ড', 50], heroic: ['🔥', 'হিরোইক', 80] };
 const LV_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'heroic'];
 function lvLine(id) {
@@ -2815,7 +2815,8 @@ async function viewLeave() {
 }
 const LV_SCOPE = [['full', '🗓️ পুরো দিন'], ['morning', '🌅 শুধু সকালের মিটিং'], ['night', '🌙 শুধু রাতের মিটিং'], ['hours', '⏱️ নির্দিষ্ট কয়েক ঘণ্টা'], ['reduce', '✂️ ছুটি না, শুধু কাজ কমানো'], ['remote', '🏠 অফিসে আসব না, অনলাইনের কাজ করব']];
 const lvT = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return bnNum(h % 12 || 12) + ':' + String(m).padStart(2, '0').replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) + (h < 12 ? ' AM' : ' PM'); };
-const lvScopeTxt = l => { const s = l.scope || 'full'; return s === 'hours' ? '⏱️ ' + lvT(l.from_time) + ' – ' + lvT(l.to_time) : (LV_SCOPE.find(x => x[0] === s) || LV_SCOPE[0])[1]; };
+const lvScopeTxt = l => (l.makeup_date ? '🔁 বদলি: ' + fmtDate(l.makeup_date) + ' · ' : '') + lvScopeTxt0(l);
+const lvScopeTxt0 = l => { const s = l.scope || 'full'; return s === 'hours' ? '⏱️ ' + lvT(l.from_time) + ' – ' + lvT(l.to_time) : (LV_SCOPE.find(x => x[0] === s) || LV_SCOPE[0])[1]; };
 function leaveCard(l, showName) {
   const [ti, tl] = LEAVE_TYPES[l.leave_type] || ['📝', l.leave_type], [si, sl, sc] = LSTATUS[l.status];
   const n = daysBetween(l.start_date, l.end_date);
@@ -2879,6 +2880,7 @@ function decideLeave(l, status) {
   sheet(`<h3>${status === 'approved' ? '✅ ছুটি মঞ্জুর' : '❌ ছুটি নামঞ্জুর'}</h3><p class="mut">${esc(personName(l.user_id))} · ${fmtDate(l.start_date)}${l.end_date !== l.start_date ? ' → ' + fmtDate(l.end_date) : ''} · ${lvScopeTxt(l)}</p>
     <label>সদস্যকে কিছু বলবেন? (ঐচ্ছিক)</label><textarea class="in" id="dn" maxlength="3000" style="min-height:70px" placeholder="${status === 'approved' ? 'যেমন: সুস্থ হয়ে উঠুন' : 'যেমন: এই সপ্তাহে জরুরি কাজ আছে, পরের সপ্তাহে নিন'}"></textarea>
     ${status === 'approved' && (l.reduce || []).length ? '<label>✂️ কাজ কমানো — কতটা করতে হবে ঠিক করে দিন</label>' + (l.reduce || []).map((r, i) => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1;font-size:13px">${esc(r.title)} <small class="mut">(মোট ${bnNum(r.from)} · চেয়েছেন ${bnNum(r.to)})</small></span><input class="in drn" data-i="${i}" type="number" min="0" max="${r.from}" value="${r.to}" style="width:90px;margin:0"></div>`).join('') + '<div class="mut" style="font-size:12px;margin-top:4px">মোট সংখ্যা রাখলে কাজ কমবে না।</div>' : ''}
+    ${status === 'approved' && ['full', 'hours'].includes(l.scope || 'full') ? '<label>🔁 বদলি কাজের দিন (ঐচ্ছিক) — ছুটির বদলে যেদিন অফিস করতে হবে</label><input type="date" class="in" id="dmk" value="' + (l.makeup_date || '') + '">' : ''}
     ${status === 'approved' && ['full', 'hours'].includes(l.scope || 'full') ? '<label>📌 ছুটিতেও যে কাজগুলো করতে হবে (মওকুফ হবে না)</label><div id="dkp" class="mut" style="font-size:12.5px">লোড হচ্ছে…</div>' : ''}
     <div class="two"><button class="btn ghost" id="dc">Cancel</button><button class="btn" id="dok" ${status === 'rejected' ? 'style="background:var(--red)"' : ''}>${status === 'approved' ? 'মঞ্জুর করুন' : 'নামঞ্জুর করুন'}</button></div>`, (el, close) => {
     el.querySelector('#dc').onclick = close;
@@ -2887,6 +2889,7 @@ function decideLeave(l, status) {
     el.querySelector('#dok').onclick = async () => {
       const keep = [...el.querySelectorAll('.dkc:checked')].map(c => c.value);
       const upd = { status, admin_note: el.querySelector('#dn').value.trim() || null, keep };
+      const mkEl = el.querySelector('#dmk'); if (mkEl) upd.makeup_date = mkEl.value || null;
       if (status === 'approved' && (l.reduce || []).length) {
         const red = (l.reduce || []).map((r, i) => { const inp = el.querySelector('.drn[data-i="' + i + '"]'); const v = inp && inp.value !== '' ? Math.max(0, Math.min(r.from, Math.floor(+inp.value))) : r.to; return Object.assign({}, r, { to: v, asked: r.asked != null ? r.asked : r.to }); }).filter(r => r.to < r.from);
         if (l.scope === 'reduce' && !red.length && !confirm('কোনো কাজ কমানো হচ্ছে না — তবুও মঞ্জুর করবেন?')) return;
@@ -3275,7 +3278,8 @@ window.viewPerfTeam = viewPerfTeam;
 <script src="archive.js?v=1"></script>
 <script src="msgtpl.js?v=2"></script>
 <script src="dailynotice.js?v=6"></script>
-<script src="ann.js?v=2"></script>
+<script src="ann.js?v=3"></script>
+<script src="homeorder.js?v=1"></script>
 <script src="pagemsg.js?v=7"></script>
 <script src="perfscore.js?v=3"></script>
 <script src="privpic.js?v=1"></script>
