@@ -14,9 +14,24 @@
     if (!qg) return;
     let c = document.getElementById('tbcard');
     if (!c) {
-      qg.insertAdjacentHTML('afterend', '<button class="tbcard" id="tbcard"><img src="mtm-logo.png" alt=""><span class="t"><b>📢 MY TRAVELMATE Team Board</b><small id="tbsub">দৈনিক রিপোর্ট, অভিনন্দন ও বিজ্ঞপ্তি</small></span><span class="n" id="tbn" hidden></span></button>');
+      document.body.insertAdjacentHTML('beforeend', '<button class="tbcard" id="tbcard"><img src="mtm-logo.png" alt=""><span class="t"><b>📢 MY TRAVELMATE Team Board</b><small id="tbsub">দৈনিক রিপোর্ট, অভিনন্দন ও বিজ্ঞপ্তি</small></span><span class="n" id="tbn" hidden></span></button>');
       c = document.getElementById('tbcard');
       c.onclick = () => openChat(TB);
+    }
+    // place it at the very top: where the big "add lead" button was, else above the Quick Access heading
+    const lead = document.getElementById('xq-lead');
+    const head = qg.previousElementSibling && qg.previousElementSibling.classList.contains('x-sec') ? qg.previousElementSibling : qg;
+    const anchor = lead || head;
+    if (anchor.previousElementSibling !== c) anchor.parentNode.insertBefore(c, anchor);
+    if (lead) lead.remove();
+    // Quick Access: CRM tile becomes "Add Lead" (CRM is already further down the page)
+    const cr = document.getElementById('xq-cr');
+    if (cr && !cr.dataset.lead) {
+      cr.dataset.lead = '1';
+      const ic = cr.firstElementChild, l = cr.querySelector('.l');
+      if (ic && ic !== l) ic.outerHTML = '<span style="width:54px;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(135deg,#FFEDD5,#FECDD3)">➕</span>';
+      if (l) l.textContent = 'Add Lead';
+      cr.onclick = () => openCRM('/contacts/add');
     }
     const cv = (ui.convs || []).find(x => (x.id || x.conversation_id) === TB);
     const n = cv ? Number(cv.unread || 0) : 0, b = document.getElementById('tbn');
