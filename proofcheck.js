@@ -74,6 +74,36 @@ async function view(day) {
     if (ok) ok.onclick = () => mark(el.dataset.k, row, 'ok', el);
     if (no) no.onclick = () => mark(el.dataset.k, row, 'fake', el);
   });
+  recent(box).catch(e => console.warn('recent', e));
+}
+/* 🕘 recent decisions (7 days): any verdict can be undone — the item goes back for checking, a −5 is refunded */
+async function recent(box) {
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [{ data: rf }, { data: rr }, { data: rj }] = await Promise.all([
+    sb.from('yg_proof_flags').select('item_id,user_id,link,verdict,resolved_at').eq('resolved', true).gte('resolved_at', since).order('resolved_at', { ascending: false }).limit(150),
+    sb.from('yg_proof_reviews').select('item_id,user_id,verdict,reviewed_at').gte('reviewed_at', since).limit(150),
+    sb.from('yg_item_rejects').select('item_id,user_id,link,reason,created_at').gte('created_at', since).limit(150)
+  ]);
+  const M = {};
+  (rf || []).forEach(f => { M[f.item_id] = { iid: f.item_id, uid: f.user_id, link: f.link, verdict: f.verdict, at: f.resolved_at }; });
+  (rr || []).forEach(r => { const o = M[r.item_id] || (M[r.item_id] = { iid: r.item_id, uid: r.user_id, at: r.reviewed_at }); o.verdict = o.verdict === 'fake' ? 'fake' : r.verdict; if (r.reviewed_at > (o.at || '')) o.at = r.reviewed_at; });
+  (rj || []).forEach(r => { const o = M[r.item_id] || (M[r.item_id] = { iid: r.item_id, uid: r.user_id, at: r.created_at }); o.verdict = 'fake'; o.link = o.link || r.link; o.reason = r.reason; if (r.created_at > (o.at || '')) o.at = r.created_at; });
+  const rows = Object.values(M).filter(r => r.iid).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  if (!rows.length) return;
+  const { data: its } = await sb.from('yg_task_items').select('id,label,link').in('id', rows.map(r => r.iid));
+  const L = {}; (its || []).forEach(i => L[i.id] = i);
+  box.insertAdjacentHTML('beforeend', '<div class="sec" style="margin-top:18px">🕘 সাম্প্রতিক সিদ্ধান্ত (৭ দিন) — ভুল হলে বদলান</div><div class="mut" style="font-size:12px;margin-top:2px">“↩️ বাতিল” চাপলে প্রুফটা আবার যাচাইয়ের তালিকায় ফিরবে। ভুয়া ধরা থাকলে −৫ ফেরত যাবে আর সদস্যকে জানানো হবে।</div>'
+    + rows.map(r => { const it = L[r.iid] || {}, lk = r.link || it.link || ''; return '<div class="pf-c" style="padding:8px 10px" data-rc="' + r.iid + '"><div style="font-size:12.5px"><b>' + esc((ui.people[r.uid] || {}).full_name || 'সদস্য') + '</b> · ' + esc(it.label || '') + ' <span class="pf-m">· ' + when(r.at) + '</span></div>'
+      + (lk && !/^proof:/.test(lk) ? '<a class="pf-l" style="margin-top:3px" href="' + esc(lk) + '" target="_blank" rel="noopener">🔗 ' + esc(lk) + '</a>' : '')
+      + '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="pf-done" style="margin:0;flex:1;color:' + (r.verdict === 'fake' ? '#B91C1C' : '#166534') + '">' + (r.verdict === 'fake' ? '❌ ভুয়া ধরা হয়েছে' : '✅ ঠিক আছে ধরা হয়েছে') + '</span><button class="pf-undo" style="border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer">↩️ বাতিল</button></div></div>'; }).join(''));
+  box.querySelectorAll('[data-rc] .pf-undo').forEach(b => b.onclick = async () => {
+    const id = b.closest('[data-rc]').dataset.rc;
+    if (!confirm('এই সিদ্ধান্ত বাতিল করবেন? প্রুফটা আবার যাচাইয়ের জন্য ফিরবে।')) return;
+    b.disabled = true;
+    const { data, error } = await sb.rpc('yg_proof_reopen', { p_item: id });
+    if (error) { b.disabled = false; return toast(friendlyError(error)); }
+    toast(data && data.refunded ? '↩️ বাতিল হয়েছে — −৫ ফেরত গেছে' : '↩️ বাতিল হয়েছে — আবার যাচাই করুন'); view(pfDay);
+  });
 }
 window.ygProofCheck = view;
 
