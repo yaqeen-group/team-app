@@ -5,7 +5,9 @@
   st.textContent = `.tbcard{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 4px;padding:12px 14px;border-radius:18px;border:1.5px solid #BFDBFE;background:linear-gradient(120deg,#EFF6FF,#fff);box-shadow:0 6px 16px rgba(37,99,235,.10);text-align:left;cursor:pointer;font:inherit;color:inherit}
   .tbcard img{width:46px;height:46px;border-radius:14px;object-fit:contain;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08)}
   .tbcard .t{flex:1;min-width:0}.tbcard b{display:block;font-size:15px;color:#0B2A6F}.tbcard small{display:block;font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tbcard .n{min-width:24px;height:24px;border-radius:12px;background:#EF4444;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px}.tbcard .n[hidden]{display:none}`;
+  .tbcard .n{min-width:24px;height:24px;border-radius:12px;background:#EF4444;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px}.tbcard .n[hidden]{display:none}
+  .x-tbb{position:relative;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:21px;margin-right:8px;border:0;cursor:pointer}
+  .x-tbb .x-bd[hidden]{display:none}`;
   document.head.appendChild(st);
   const bn = s => String(s).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 
@@ -36,8 +38,23 @@
     const cv = (ui.convs || []).find(x => (x.id || x.conversation_id) === TB);
     const n = cv ? Number(cv.unread || 0) : 0, b = document.getElementById('tbn');
     if (b) { b.hidden = !n; b.textContent = n > 99 ? '৯৯+' : bn(n); }
+    headerIcon(cv, n);
     const sub = document.getElementById('tbsub');
     if (sub && cv && (cv.last_body || cv.last_message)) sub.textContent = String(cv.last_body || cv.last_message).split('\n')[0];
+  }
+
+  // header icon next to the notification bell: Team Board with unread count (in-app only, no phone notification)
+  function headerIcon(cv, n) {
+    const bell = document.getElementById('xbell');
+    if (!bell || !cv) return;
+    let h = document.getElementById('xtbb');
+    if (!h) {
+      bell.insertAdjacentHTML('beforebegin', '<button class="x-tbb x-tap" id="xtbb" title="Team Board" aria-label="Team Board">📢<span class="x-bd" id="xtbbn" hidden></span></button>');
+      h = document.getElementById('xtbb');
+      h.onclick = () => openChat(TB);
+    }
+    const d = document.getElementById('xtbbn');
+    if (d) { d.hidden = !n; d.textContent = n > 99 ? '৯৯+' : bn(n); }
   }
 
   function mission() {
