@@ -253,7 +253,7 @@ $('sbtn').onclick = async () => {
 load();
 // when shown inside the website page, tell it our height so there is no inner scrollbar
 if (window.parent !== window) {
-  const post = () => parent.postMessage({ mtmJoinH: Math.ceil(document.body.getBoundingClientRect().height) + 24 }, '*');
+  const post = () => { const ft = document.querySelector('.foot'); parent.postMessage({ mtmJoinH: Math.ceil(ft.getBoundingClientRect().bottom + window.scrollY) + 30 }, '*'); };
   new ResizeObserver(post).observe(document.body); window.addEventListener('load', post); setInterval(post, 1500);
 }
 </script>
