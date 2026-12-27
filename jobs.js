@@ -3,6 +3,11 @@ const JOB_SITE = 'https://mytravelmateofficial.com/join-our-team/';
 function jobLink(id) { return JOB_SITE + '?job=' + id; }
 function jobAdm() { return isAdmin(); }
 function jobCanView() { return isAdmin() || !!(state.profile && (state.profile.role === 'manager' || state.profile.observer)); }
+(function () {
+  const st = document.createElement('style');
+  st.textContent = 'select.jbs{-webkit-appearance:none;appearance:none;height:42px;line-height:42px;padding:0 38px 0 12px!important;margin:0!important;font-size:14px;font-weight:600;background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27 viewBox=%270 0 12 8%27%3E%3Cpath d=%27M1 1.5l5 5 5-5%27 fill=%27none%27 stroke=%27%23475569%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") no-repeat right 14px center/12px 8px!important;flex:1;min-width:0;cursor:pointer}.jbsv{height:42px;white-space:nowrap}';
+  document.head.appendChild(st);
+})();
 const jbBn = s => String(s).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 
 async function viewJobs() {
@@ -90,11 +95,13 @@ function jobForm(j) {
   };
 }
 
-async function viewJobApps(jobId, filter) {
-  cleanupChannels();
+async function viewJobApps(jobId, filter, keep) {
   filter = filter || 'all';
-  $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>👥 আবেদন</h1></div><div class="pad" id="jab" style="padding-top:8px"><div class="cen"><div class="spin dark"></div></div></div>';
-  document.getElementById('bk').onclick = () => viewJobs();
+  if (!keep || !document.getElementById('jab')) {
+    cleanupChannels();
+    $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>👥 আবেদন</h1></div><div class="pad" id="jab" style="padding-top:8px"><div class="cen"><div class="spin dark"></div></div></div>';
+    document.getElementById('bk').onclick = () => viewJobs();
+  }
   const box = document.getElementById('jab');
   const [{ data: j }, { data: apps, error }] = await Promise.all([
     sb.from('yg_jobs').select('*').eq('id', jobId).maybeSingle(),
@@ -115,7 +122,7 @@ async function viewJobApps(jobId, filter) {
       + '<div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(a.name) + '</b><span class="mut" style="font-size:12px">' + esc(a.code) + '</span></div>'
       + '<div style="font-size:13px;margin-top:2px">📞 <a href="tel:' + esc(a.phone) + '">' + esc(a.phone) + '</a> · <a href="https://wa.me/88' + esc(a.phone) + '" target="_blank" rel="noopener">WhatsApp</a>' + (a.email ? ' · ✉️ ' + esc(a.email) : '') + '</div>'
       + '<div style="font-size:12.5px;font-weight:700;color:' + s[1] + ';margin-top:4px">' + s[0] + '</div>'
-      + '<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13.5px;color:#1D4ED8">বিস্তারিত দেখুন</summary><div style="font-size:13.5px;margin-top:6px">';
+      + '<details style="margin-top:6px"' + (keep && keep.open === a.id ? ' open' : '') + '><summary style="cursor:pointer;font-size:13.5px;color:#1D4ED8">বিস্তারিত দেখুন</summary><div style="font-size:13.5px;margin-top:6px">';
     Object.keys(d).forEach(k => { x += '<div style="margin-top:4px"><b>' + esc(FM[k] ? FM[k].label : (k === 'heard' ? 'কোথা থেকে জেনেছেন' : k)) + ':</b> <span style="white-space:pre-wrap">' + (/^https?:\/\//.test(d[k]) ? '<a href="' + esc(d[k]) + '" target="_blank" rel="noopener">' + esc(d[k]) + '</a>' : esc(d[k])) + '</span></div>'; });
     (a.answers || []).forEach(q => { x += '<div style="margin-top:6px;background:#F8FAFC;border-radius:8px;padding:6px 8px"><b>❓ ' + esc(q.q) + '</b><div style="white-space:pre-wrap">' + esc(q.a || '—') + '</div></div>'; });
     const fk = Object.keys(a.files || {});
@@ -129,6 +136,7 @@ async function viewJobApps(jobId, filter) {
     return x + '<div class="mut" style="font-size:11.5px;margin-top:6px">আবেদন: ' + esc(when(a.created_at)) + '</div></div>';
   }).join('');
   box.innerHTML = h;
+  if (keep && keep.y != null) window.scrollTo(0, keep.y);
   box.querySelectorAll('.jbt').forEach(b => b.onclick = () => viewJobApps(jobId, b.dataset.f));
   box.querySelectorAll('.jbf').forEach(b => b.onclick = async () => {
     const w = window.open('', '_blank');
@@ -140,9 +148,10 @@ async function viewJobApps(jobId, filter) {
     const id = b.dataset.id, q = s => box.querySelector(s + '[data-id="' + id + '"]').value.trim();
     b.disabled = true;
     const { error } = await sb.from('yg_job_apps').update({ status: q('.jbs'), public_note: q('.jbpn') || null, admin_note: q('.jban') || null, updated_at: new Date().toISOString() }).eq('id', id);
-    b.disabled = false;
-    if (error) return toast(friendlyError(error));
+    if (error) { b.disabled = false; return toast(friendlyError(error)); }
     toast('✅ সেভ হয়েছে');
+    const card = b.closest('.card'), det = card && card.querySelector('details');
+    viewJobApps(jobId, filter, { y: window.scrollY, open: det && det.open ? id : null });
   });
 }
 
