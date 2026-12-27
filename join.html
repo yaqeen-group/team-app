@@ -47,6 +47,17 @@ textarea.in{min-height:90px;resize:vertical}
 @media(max-width:560px){.two{grid-template-columns:1fr}.hero h1{font-size:23px}}
 .foot{text-align:center;color:#64748B;font-size:13px;margin:20px 0}
 .opts{display:flex;flex-wrap:wrap;gap:8px}.opt{display:flex!important;align-items:center;gap:7px;margin:0!important;font-weight:500!important;font-size:14.5px!important;border:1.5px solid #E2E8F0;border-radius:999px;padding:7px 14px;cursor:pointer;background:#fff}.opt input{accent-color:#C62828;margin:0}.opt:has(input:checked){border-color:#C62828;background:#FEF2F2;color:#991B1B}
+.ofc{margin:14px 0 4px;border-radius:16px;overflow:hidden;box-shadow:0 10px 26px rgba(30,27,58,.14);position:relative}
+.ofc img{display:block;width:100%;max-height:420px;object-fit:cover}
+.ofc figcaption{position:absolute;left:12px;bottom:12px;background:rgba(17,24,39,.72);color:#fff;font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:999px;backdrop-filter:blur(4px)}
+.map{border-radius:14px;overflow:hidden;border:1.5px solid #E2E8F0;margin-top:6px}
+.map iframe{display:block;width:100%;height:300px;border:0}
+.jump{margin-top:12px}
+.thumb{display:block;width:100%;height:170px;object-fit:cover;border-radius:12px;margin-bottom:12px}
+.job h3{font-size:21px}
+.card{border:1px solid #F1F5F9}
+#fm{border-top:4px solid #C62828}
+.in{transition:border-color .15s,box-shadow .15s}.in:focus{box-shadow:0 0 0 3px rgba(198,40,40,.12)}
 .prog{height:6px;background:#FEE2E2;border-radius:3px;overflow:hidden;margin-top:10px;display:none}
 .prog i{display:block;height:100%;width:0;background:#C62828;transition:width .3s}
 </style>
@@ -81,7 +92,7 @@ const L = {
   loadErr: ['Could not load the openings. Please try again in a moment.', 'সার্কুলার লোড করা যায়নি। একটু পরে আবার চেষ্টা করুন।'],
   none: ['There are no open positions right now. Follow our Facebook page for new openings.', 'এই মুহূর্তে কোনো চলমান সার্কুলার নেই। নতুন সার্কুলারের জন্য আমাদের ফেসবুক পেজে চোখ রাখুন।'],
   deadline: ['Deadline', 'শেষ তারিখ'], details: ['View details & apply →', 'বিস্তারিত ও আবেদন →'], back: ['← All openings', '← সব সার্কুলার'],
-  desc: ['Job description', 'কাজের বিবরণ'], req: ['Requirements', 'যোগ্যতা ও শর্ত'],
+  desc: ['Job description', 'কাজের বিবরণ'], office: ['Our office', 'আমাদের অফিস'], where: ['📍 Office location', '📍 অফিসের লোকেশন'], openMap: ['Open in Google Maps ↗', 'Google Maps-এ খুলুন ↗'], applyNow: ['Apply now ↓', 'এখনই আবেদন করুন ↓'], req: ['Requirements', 'যোগ্যতা ও শর্ত'],
   form: ['📝 Application form', '📝 আবেদন ফর্ম'], formHint: ['Fields marked * are required. It takes about 5 minutes.', '* চিহ্নিত ঘর অবশ্যই পূরণ করতে হবে। পূরণ করতে ৫ মিনিটের মতো লাগবে।'],
   name: ['Full name', 'পুরো নাম'], phone: ['Mobile number', 'মোবাইল নম্বর'], select: ['Select', 'বাছাই করুন'], maxMb: ['Max {n} MB', 'সর্বোচ্চ {n} MB'],
   heard: ['How did you hear about this opening?', 'আমাদের সার্কুলার কোথা থেকে জানলেন?'],
@@ -124,7 +135,7 @@ async function load() {
 function list() {
   history.replaceState(null, '', keepQ());
   if (!JOBS.length) { $('app').innerHTML = '<div class="card empty">' + T('none') + '</div>'; return; }
-  $('app').innerHTML = JOBS.map(j => `<div class="card job" data-id="${j.id}"><h3>${esc(j.title)}</h3>
+  $('app').innerHTML = JOBS.map(j => `<div class="card job" data-id="${j.id}">${j.image_url ? `<img class="thumb" src="${esc(j.image_url)}" alt="" loading="lazy">` : ''}<h3>${esc(j.title)}</h3>
     <div class="meta">${chips(j)}${j.deadline ? `<span class="chip">⏳ ${T('deadline')}: ${fmtDate(j.deadline)}</span>` : ''}</div>
     <div style="margin-top:10px"><span class="btn" style="padding:8px 14px;font-size:15px">${T('details')}</span></div></div>`).join('');
   document.querySelectorAll('.job').forEach(c => c.onclick = () => showJob(c.dataset.id));
@@ -146,8 +157,11 @@ function showJob(id) {
   $('app').innerHTML = `<div class="card"><button class="back" id="bk">${T('back')}</button>
     <h2 style="margin:0;color:#7F1D1D">${esc(j.title)}</h2>
     <div class="meta">${chips(j)}${j.salary_text ? `<span class="chip g">💰 ${esc(j.salary_text)}</span>` : ''}${j.deadline ? `<span class="chip">⏳ ${T('deadline')}: ${fmtDate(j.deadline)}</span>` : ''}</div>
+    ${j.image_url ? `<figure class="ofc"><img src="${esc(j.image_url)}" alt="${T('office')}" loading="lazy"><figcaption>🏢 ${T('office')}${j.location ? ' · ' + esc(j.location) : ''}</figcaption></figure>` : ''}
+    <a class="btn jump" href="#fm" id="jmp">${T('applyNow')}</a>
     ${j.description ? `<div class="sec">${T('desc')}</div><div class="pre">${esc(j.description)}</div>` : ''}
     ${j.requirements ? `<div class="sec">${T('req')}</div><div class="pre">${esc(j.requirements)}</div>` : ''}
+    ${j.map_q || j.map_url ? `<div class="sec">${T('where')}</div>${(j.map_q || j.location) ? `<div class="map"><iframe src="https://www.google.com/maps?q=${encodeURIComponent(j.map_q || j.location)}&z=16&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="map"></iframe></div>` : ''}${j.map_url ? `<a class="btn ghost" style="margin-top:10px" href="${esc(j.map_url)}" target="_blank" rel="noopener">${T('openMap')}</a>` : ''}` : ''}
   </div>
   <form class="card" id="fm" novalidate>
     <div class="sec" style="margin-top:0">${T('form')}</div>
@@ -165,6 +179,7 @@ function showJob(id) {
     <button class="btn" id="sbm" style="margin-top:14px;width:100%">${T('submit')}</button>
   </form>`;
   $('bk').onclick = list;
+  $('jmp').onclick = e => { e.preventDefault(); $('fm').scrollIntoView({ behavior: 'smooth' }); if (window.parent !== window) parent.postMessage({ mtmJoinScroll: $('fm').getBoundingClientRect().top + window.scrollY }, '*'); };
   window.scrollTo({ top: 0, behavior: 'smooth' }); if (window.parent !== window) parent.postMessage({ mtmJoinTop: 1 }, '*');
   $('fm').onsubmit = e => { e.preventDefault(); submit(j, fields, qsList); };
 }

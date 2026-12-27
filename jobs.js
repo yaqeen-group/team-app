@@ -62,6 +62,8 @@ function jobForm(j) {
     + '<label>পদের নাম *</label><input class="in" id="jt" maxlength="120" value="' + esc(j ? j.title : '') + '" placeholder="যেমন: Digital Marketing Executive">'
     + '<div class="two"><div><label>বিভাগ</label><input class="in" id="jd" value="' + esc(j ? j.dept || '' : '') + '" placeholder="যেমন: মার্কেটিং"></div><div><label>কর্মস্থল</label><input class="in" id="jl" value="' + esc(j ? j.location || '' : '') + '" placeholder="যেমন: পাকুল্লা অফিস / রিমোট"></div></div>'
     + '<div class="two"><div><label>কাজের ধরন</label><input class="in" id="jy" value="' + esc(j ? j.job_type || '' : '') + '" placeholder="ফুল-টাইম / পার্ট-টাইম"></div><div><label>শেষ তারিখ</label><input class="in" id="jdl" type="date" value="' + esc(j ? j.deadline || '' : '') + '"></div></div>'
+    + '<label>অফিস/কাজের জায়গার ছবির লিংক (ঐচ্ছিক)</label><input class="in" id="jimg" value="' + esc(j ? j.image_url || '' : '') + '" placeholder="https://…jpg">'
+    + '<div class="two"><div><label>Google Maps লিংক (ঐচ্ছিক)</label><input class="in" id="jmap" value="' + esc(j ? j.map_url || '' : '') + '" placeholder="https://maps.app.goo.gl/…"></div><div><label>ম্যাপে দেখানোর জায়গা (ঐচ্ছিক)</label><input class="in" id="jmq" value="' + esc(j ? j.map_q || '' : '') + '" placeholder="যেমন: 24.1411,90.0200 বা পুরো ঠিকানা"></div></div>'
     + '<label>বেতন (ঐচ্ছিক — শুধু যা সত্যি দেওয়া হবে)</label><input class="in" id="js" value="' + esc(j ? j.salary_text || '' : '') + '" placeholder="যেমন: আলোচনা সাপেক্ষে">'
     + '<label>কাজের বিবরণ</label><textarea class="in" id="jds" rows="5">' + esc(j ? j.description || '' : '') + '</textarea>'
     + '<label>যোগ্যতা ও শর্ত</label><textarea class="in" id="jrq" rows="4">' + esc(j ? j.requirements || '' : '') + '</textarea>'
@@ -80,7 +82,7 @@ function jobForm(j) {
     if (g('jt').length < 3) return toast('পদের নাম লিখুন');
     const fields = [...document.querySelectorAll('.jf')].filter(c => c.checked).map(c => ({ key: c.dataset.k, req: document.querySelector('.jr[data-k="' + c.dataset.k + '"]').checked }));
     const questions = g('jq').split('\n').map(s => s.trim()).filter(Boolean).map(s => ({ q: s.replace(/^\*\s*/, ''), req: /^\*/.test(s) }));
-    const row = { title: g('jt'), dept: g('jd') || null, location: g('jl') || null, job_type: g('jy') || null, deadline: g('jdl') || null, salary_text: g('js') || null, description: g('jds') || null, requirements: g('jrq') || null, fields, questions, status: g('jst'), updated_at: new Date().toISOString() };
+    const row = { title: g('jt'), dept: g('jd') || null, location: g('jl') || null, job_type: g('jy') || null, deadline: g('jdl') || null, salary_text: g('js') || null, description: g('jds') || null, requirements: g('jrq') || null, image_url: g('jimg') || null, map_url: g('jmap') || null, map_q: g('jmq') || null, fields, questions, status: g('jst'), updated_at: new Date().toISOString() };
     const b = document.getElementById('jsv'); b.disabled = true;
     const { error } = j ? await sb.from('yg_jobs').update(row).eq('id', j.id) : await sb.from('yg_jobs').insert(row);
     if (error) { b.disabled = false; return toast(friendlyError(error)); }
