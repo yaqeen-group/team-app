@@ -38,6 +38,7 @@ textarea.in{min-height:90px;resize:vertical}
 .hint{font-size:13px;color:#64748B;margin-top:3px}
 .err{background:#FEF2F2;color:#991B1B;border-radius:12px;padding:10px 12px;margin-top:12px}
 .ok{background:#F0FDF4;color:#166534;border-radius:14px;padding:16px;text-align:center}
+.wabox{margin-top:16px;background:#fff;border:1px solid #BBF7D0;border-radius:12px;padding:14px;color:#14532D;font-size:15px;line-height:1.5}.wabox b{display:block;font-size:16px;margin-bottom:4px}.wabox a{display:inline-block;margin-top:10px;background:#25D366;color:#fff;font-weight:800;font-size:18px;text-decoration:none;padding:10px 22px;border-radius:999px}
 .ok b.code{display:block;font-size:26px;letter-spacing:1px;margin:6px 0;color:#14532D}
 .hp{position:absolute;left:-9999px}
 .empty{text-align:center;color:#64748B;padding:20px}
@@ -118,6 +119,7 @@ const L = {
   eAns: ['Please answer: {f}', 'প্রশ্নের উত্তর দিন: {f}'], eAgree: ['Please tick the confirmation box.', 'তথ্য সত্য হওয়ার ঘরে টিক দিন।'],
   eUp: ['Could not upload {f}. Please check the file type and size and try again.', '{f} আপলোড করা যায়নি। ফাইলের ধরন ও আকার দেখে আবার চেষ্টা করুন।'], eSend: ['Could not submit the application. Please try again.', 'আবেদন জমা দেওয়া যায়নি, আবার চেষ্টা করুন।'],
   done: ['🎉 Thank you! Your application has been submitted.', '🎉 ধন্যবাদ, আপনার আবেদন জমা হয়েছে!'],
+  waNote: ['<div class="wabox"><b>Need urgent help?</b>For any emergency, contact us on WhatsApp:<a href="https://wa.me/8801575800270" target="_blank" rel="noopener">💬 01575800270</a></div>', '<div class="wabox"><b>জরুরি প্রয়োজনে যোগাযোগ</b>যেকোনো জরুরি প্রয়োজনে আমাদের হোয়াটসঅ্যাপে যোগাযোগ করুন:<a href="https://wa.me/8801575800270" target="_blank" rel="noopener">💬 01575800270</a></div>'],
   doneNote: ['Please note down this application number or take a screenshot. You can check your status anytime below using this number and your mobile number.<br><br>If you are shortlisted, we will contact you.', 'এই আবেদন নম্বরটি লিখে রাখুন বা স্ক্রিনশট নিন। নিচের ঘরে নম্বর আর মোবাইল দিয়ে যেকোনো সময় আবেদনের অবস্থা দেখতে পারবেন।<br><br>শর্টলিস্ট হলে আমরা আপনার সাথে যোগাযোগ করব।'],
   stTitle: ['🔎 Check your application status', '🔎 আবেদনের অবস্থা দেখুন'], stCode: ['Application no. (e.g. MTM-J-0012)', 'আবেদন নম্বর (যেমন MTM-J-0012)'], stBtn: ['Check status', 'অবস্থা দেখুন'],
   stNeed: ['Please enter both the application number and mobile number.', 'আবেদন নম্বর ও মোবাইল নম্বর দুটোই দিন।'], stNone: ['No application found with this number and mobile.', 'এই নম্বর ও মোবাইল দিয়ে কোনো আবেদন পাওয়া যায়নি।'],
@@ -267,7 +269,7 @@ async function submit(j, fields, qsList) {
   }
   const { data: res, error } = await sb.rpc('yg_job_apply', { p: { job_id: j.id, name: v('name'), phone: ph, email: data.email || '', data, answers, files, source: SRC || null, website: v('website') } });
   if (error) return fail(srvErr(error.message));
-  fm.outerHTML = `<div class="card ok">${T('done')}<b class="code">${esc(res.code)}</b>${T('doneNote')}</div>`;
+  fm.outerHTML = `<div class="card ok">${T('done')}<b class="code">${esc(res.code)}</b>${T('doneNote')}${T('waNote')}</div>`;
   $('sc').value = res.code; $('sp').value = ph;
   if (window.parent !== window) parent.postMessage({ mtmJoinTop: 1 }, '*');
 }
