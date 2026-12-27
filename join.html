@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="job-fields.js?v=2"></script>
+<script src="job-fields.js?v=3"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:'Outfit','Hind Siliguri',system-ui,sans-serif;background:#F6F7FB;color:#1E1B3A;line-height:1.55}
@@ -46,6 +46,7 @@ textarea.in{min-height:90px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:560px){.two{grid-template-columns:1fr}.hero h1{font-size:23px}}
 .foot{text-align:center;color:#64748B;font-size:13px;margin:20px 0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opt{display:flex!important;align-items:center;gap:7px;margin:0!important;font-weight:500!important;font-size:14.5px!important;border:1.5px solid #E2E8F0;border-radius:999px;padding:7px 14px;cursor:pointer;background:#fff}.opt input{accent-color:#C62828;margin:0}.opt:has(input:checked){border-color:#C62828;background:#FEF2F2;color:#991B1B}
 .prog{height:6px;background:#FEE2E2;border-radius:3px;overflow:hidden;margin-top:10px;display:none}
 .prog i{display:block;height:100%;width:0;background:#C62828;transition:width .3s}
 </style>
@@ -89,6 +90,8 @@ const L = {
   submit: ['✅ Submit application', '✅ আবেদন জমা দিন'], sending: ['Submitting…', 'জমা হচ্ছে…'],
   eName: ['Please enter your full name.', 'পুরো নাম লিখুন।'], ePhone: ['Please enter a valid mobile number (01XXXXXXXXX).', 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।'],
   eNeed: ['Please provide: {f}', 'এটা দিন: {f}'], eSize: ['{f}: file must be {n} MB or smaller.', '{f}: ফাইল সর্বোচ্চ {n} MB হতে পারবে।'], eEmail: ['Please enter a valid email.', 'সঠিক ইমেইল দিন।'],
+  multi: ['You can select more than one.', 'একাধিকও বাছাই করতে পারেন।'],
+  eTel: ['{f}: please enter a valid number (01XXXXXXXXX).', '{f}: সঠিক নম্বর দিন (01XXXXXXXXX)।'],
   eAns: ['Please answer: {f}', 'প্রশ্নের উত্তর দিন: {f}'], eAgree: ['Please tick the confirmation box.', 'তথ্য সত্য হওয়ার ঘরে টিক দিন।'],
   eUp: ['Could not upload {f}. Please check the file type and size and try again.', '{f} আপলোড করা যায়নি। ফাইলের ধরন ও আকার দেখে আবার চেষ্টা করুন।'], eSend: ['Could not submit the application. Please try again.', 'আবেদন জমা দেওয়া যায়নি, আবার চেষ্টা করুন।'],
   done: ['🎉 Thank you! Your application has been submitted.', '🎉 ধন্যবাদ, আপনার আবেদন জমা হয়েছে!'],
@@ -130,6 +133,7 @@ function fieldHtml(f, req) {
   const r = req ? ' <span class="r">*</span>' : '', rq = req ? ' required' : '', lb = esc(flabel(f)), ph = esc((BN ? f.phbn : null) || f.ph || '');
   if (f.type === 'textarea') return `<label>${lb}${r}</label><textarea class="in" name="${f.key}" maxlength="3000" placeholder="${ph}"${rq}></textarea>`;
   if (f.type === 'select') { const o = (BN && f.optsbn) ? f.optsbn : f.opts; return `<label>${lb}${r}</label><select class="in" name="${f.key}"${rq}><option value="">${T('select')}</option>${o.map(x => `<option>${esc(x)}</option>`).join('')}</select>`; }
+  if (f.type === 'radio' || f.type === 'checks') { const o = (BN && f.optsbn) ? f.optsbn : f.opts, t = f.type === 'radio' ? 'radio' : 'checkbox'; return `<label>${lb}${r}</label><div class="opts">${o.map(x => `<label class="opt"><input type="${t}" name="${f.key}" value="${esc(x)}"><span>${esc(x)}</span></label>`).join('')}</div>${f.type === 'checks' ? '<div class="hint">' + T('multi') + '</div>' : ''}`; }
   if (f.type === 'file') return `<label>${lb}${r}</label><input class="in" type="file" name="${f.key}" accept="${f.accept}"${rq}><div class="hint">${T('maxMb', { n: num(f.max) })}</div>`;
   return `<label>${lb}${r}</label><input class="in" type="${f.type}" name="${f.key}" maxlength="300" placeholder="${ph}"${rq}>`;
 }
@@ -181,10 +185,19 @@ async function submit(j, fields, qsList) {
       if (!fl) { if (f.req) return fail(T('eNeed', { f: flabel(d) })); continue; }
       if (fl.size > d.max * 1048576) return fail(T('eSize', { f: flabel(d), n: num(d.max) }));
       upl.push([f.key, fl]);
+    } else if (d.type === 'checks') {
+      const val = [...fm.querySelectorAll('input[name="' + f.key + '"]:checked')].map(x => x.value).join(', ');
+      if (!val) { if (f.req) return fail(T('eNeed', { f: flabel(d) })); continue; }
+      data[f.key] = val;
+    } else if (d.type === 'radio') {
+      const c = fm.querySelector('input[name="' + f.key + '"]:checked'), val = c ? c.value : '';
+      if (!val) { if (f.req) return fail(T('eNeed', { f: flabel(d) })); continue; }
+      data[f.key] = val;
     } else {
       const val = v(f.key);
       if (!val) { if (f.req) return fail(T('eNeed', { f: flabel(d) })); continue; }
       if (d.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val)) return fail(T('eEmail'));
+      if (d.type === 'tel' && !/^(\+?88)?01[3-9]\d{8}$/.test(val.replace(/[^0-9+]/g, ''))) return fail(T('eTel', { f: flabel(d) }));
       data[f.key] = val;
     }
   }

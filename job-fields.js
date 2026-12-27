@@ -1,6 +1,16 @@
 /* Field catalog shared by the Join Our Team page (English by default, Bangla on /bn/) and the admin screen (label = Bangla) */
 window.YG_JOB_FIELDS = [
   { key: 'email', label: 'ইমেইল', en: 'Email', type: 'email', ph: 'example@gmail.com' },
+  { key: 'whatsapp', label: 'হোয়াটসঅ্যাপ নম্বর', en: 'WhatsApp number', type: 'tel', ph: '01XXXXXXXXX' },
+  { key: 'job_pref', label: 'পছন্দের কাজের ধরন', en: 'Preferred job type', type: 'radio', opts: ['Part-time', 'Full-time', 'Either'], optsbn: ['পার্ট-টাইম', 'ফুল-টাইম', 'যেকোনো'] },
+  { key: 'studying', label: 'এখন পড়াশোনা করছেন?', en: 'Are you currently studying?', type: 'radio', opts: ['Yes', 'No'], optsbn: ['হ্যাঁ', 'না'] },
+  { key: 'working_now', label: 'এখন কোথাও কাজ করছেন?', en: 'Are you currently working anywhere?', type: 'radio', opts: ['Yes', 'No'], optsbn: ['হ্যাঁ', 'না'] },
+  { key: 'prev_work', label: 'আগে কোথায় কাজ করেছেন (প্রতিষ্ঠান, পদ, কতদিন)', en: 'Previous jobs (organisation, role, how long)', type: 'textarea', ph: 'Write "None" if this is your first job', phbn: 'প্রথম চাকরি হলে লিখুন "নেই"' },
+  { key: 'leave_reason', label: 'আগের চাকরি ছাড়ার কারণ', en: 'Reason for leaving your last job', type: 'text', ph: 'Briefly (if applicable)', phbn: 'ছোট করে (প্রযোজ্য হলে)' },
+  { key: 'travel_exp', label: 'ট্রাভেল এজেন্সি, টিকেটিং বা ভিসার কাজের অভিজ্ঞতা আছে?', en: 'Any experience in travel agency, ticketing or visa work?', type: 'radio', opts: ['Yes', 'No'], optsbn: ['হ্যাঁ', 'না'] },
+  { key: 'computer_skills', label: 'কম্পিউটার দক্ষতা', en: 'Computer skills', type: 'checks', opts: ['MS Word', 'MS Excel', 'Email', 'Google Sheets', 'Typing (Bangla & English)', 'Online application / form fill-up', 'Photo editing / Canva', 'None'], optsbn: ['MS Word', 'MS Excel', 'ইমেইল', 'Google Sheets', 'টাইপিং (বাংলা ও ইংরেজি)', 'অনলাইন আবেদন / ফর্ম পূরণ', 'ছবি এডিট / Canva', 'কোনোটাই না'] },
+  { key: 'bn_skill', label: 'বাংলা ভাষার দক্ষতা', en: 'Bengali language skill', type: 'select', opts: ['Basic', 'Good', 'Fluent'], optsbn: ['সাধারণ', 'ভালো', 'খুব ভালো'] },
+  { key: 'en_skill', label: 'ইংরেজি ভাষার দক্ষতা', en: 'English language skill', type: 'select', opts: ['Basic', 'Good', 'Fluent'], optsbn: ['সাধারণ', 'ভালো', 'খুব ভালো'] },
   { key: 'address', label: 'বর্তমান ঠিকানা', en: 'Present address', type: 'text', ph: 'Area, District', phbn: 'এলাকা, জেলা' },
   { key: 'dob', label: 'জন্ম তারিখ', en: 'Date of birth', type: 'date' },
   { key: 'education', label: 'সর্বোচ্চ শিক্ষাগত যোগ্যতা', en: 'Highest education', type: 'select', opts: ['SSC / Equivalent', 'HSC / Equivalent', 'Diploma', "Bachelor's (ongoing)", "Bachelor's", "Master's"], optsbn: ['এসএসসি/সমমান', 'এইচএসসি/সমমান', 'ডিপ্লোমা', 'স্নাতক (চলমান)', 'স্নাতক', 'স্নাতকোত্তর'] },
