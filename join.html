@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Join Our Team · MY TRAVELMATE</title>
-<meta name="description" content="MY TRAVELMATE-এ চাকরির সার্কুলার ও অনলাইন আবেদন">
+<meta name="description" content="Job openings at MY TRAVELMATE — apply online">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="job-fields.js?v=1"></script>
+<script src="job-fields.js?v=2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:'Hind Siliguri',system-ui,sans-serif;background:#F6F7FB;color:#1E1B3A;line-height:1.55}
+body{margin:0;font-family:'Outfit','Hind Siliguri',system-ui,sans-serif;background:#F6F7FB;color:#1E1B3A;line-height:1.55}
 a{color:#B91C1C}
 .hero{background:linear-gradient(135deg,#7F1D1D,#C62828 55%,#E53935);color:#fff;padding:28px 18px 54px;text-align:center}
 .hero img{height:54px;background:#fff;border-radius:12px;padding:6px 10px}
@@ -53,78 +53,112 @@ textarea.in{min-height:90px;resize:vertical}
 <body>
 <div class="hero">
   <img src="mtm-logo.png" alt="MY TRAVELMATE">
-  <h1>Join Our Team</h1>
-  <p>আমাদের টিমে যোগ দিন: চলমান সার্কুলার দেখুন, অনলাইনেই আবেদন করুন</p>
+  <h1 data-t="h1"></h1>
+  <p data-t="sub"></p>
 </div>
-<div class="wrap" id="app"><div class="card empty">লোড হচ্ছে…</div></div>
+<div class="wrap" id="app"><div class="card empty">…</div></div>
 <div class="wrap" style="margin-top:0">
   <div class="card" id="stbox">
-    <div class="sec" style="margin-top:0">🔎 আবেদনের অবস্থা দেখুন</div>
-    <div class="two"><input class="in" id="sc" placeholder="আবেদন নম্বর (যেমন MTM-J-0012)"><input class="in" id="sp" placeholder="মোবাইল নম্বর" inputmode="tel"></div>
-    <button class="btn ghost" id="sbtn" style="margin-top:10px">অবস্থা দেখুন</button>
+    <div class="sec" style="margin-top:0" data-t="stTitle"></div>
+    <div class="two"><input class="in" id="sc"><input class="in" id="sp" inputmode="tel"></div>
+    <button class="btn ghost" id="sbtn" style="margin-top:10px" data-t="stBtn"></button>
     <div id="sres"></div>
   </div>
-  <div class="foot">© MY TRAVELMATE · আপনার তথ্য শুধু নিয়োগের কাজে ব্যবহার করা হবে, কারো সাথে শেয়ার করা হবে না।</div>
+  <div class="foot" data-t="foot"></div>
 </div>
 <script>
 const sb = supabase.createClient('https://tflnmzklgnvzmtwwmfpj.supabase.co', 'sb_publishable_C9ZIJrtRUlA5Ye31L6hi5w_pMzzB4ik', { auth: { persistSession: false } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const bn = s => String(s).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 const qs = new URLSearchParams(location.search);
+const BN = qs.get('lang') === 'bn';
+document.documentElement.lang = BN ? 'bn' : 'en';
+const num = s => BN ? String(s).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]) : String(s);
+const L = {
+  h1: ['Join Our Team', 'আমাদের টিমে যোগ দিন'],
+  sub: ['Explore current openings at MY TRAVELMATE and apply online', 'চলমান সার্কুলার দেখুন, অনলাইনেই আবেদন করুন'],
+  loadErr: ['Could not load the openings. Please try again in a moment.', 'সার্কুলার লোড করা যায়নি। একটু পরে আবার চেষ্টা করুন।'],
+  none: ['There are no open positions right now. Follow our Facebook page for new openings.', 'এই মুহূর্তে কোনো চলমান সার্কুলার নেই। নতুন সার্কুলারের জন্য আমাদের ফেসবুক পেজে চোখ রাখুন।'],
+  deadline: ['Deadline', 'শেষ তারিখ'], details: ['View details & apply →', 'বিস্তারিত ও আবেদন →'], back: ['← All openings', '← সব সার্কুলার'],
+  desc: ['Job description', 'কাজের বিবরণ'], req: ['Requirements', 'যোগ্যতা ও শর্ত'],
+  form: ['📝 Application form', '📝 আবেদন ফর্ম'], formHint: ['Fields marked * are required. It takes about 5 minutes.', '* চিহ্নিত ঘর অবশ্যই পূরণ করতে হবে। পূরণ করতে ৫ মিনিটের মতো লাগবে।'],
+  name: ['Full name', 'পুরো নাম'], phone: ['Mobile number', 'মোবাইল নম্বর'], select: ['Select', 'বাছাই করুন'], maxMb: ['Max {n} MB', 'সর্বোচ্চ {n} MB'],
+  heard: ['How did you hear about this opening?', 'আমাদের সার্কুলার কোথা থেকে জানলেন?'],
+  heardOpts: [['Facebook page', 'Facebook group', 'Someone I know', 'Website', 'Other'], ['ফেসবুক পেজ', 'ফেসবুক গ্রুপ', 'পরিচিত কেউ', 'ওয়েবসাইট', 'অন্যান্য']],
+  agree: ['I confirm that all the information provided is true.', 'আমি নিশ্চিত করছি যে দেওয়া সব তথ্য সত্য।'],
+  submit: ['✅ Submit application', '✅ আবেদন জমা দিন'], sending: ['Submitting…', 'জমা হচ্ছে…'],
+  eName: ['Please enter your full name.', 'পুরো নাম লিখুন।'], ePhone: ['Please enter a valid mobile number (01XXXXXXXXX).', 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।'],
+  eNeed: ['Please provide: {f}', 'এটা দিন: {f}'], eSize: ['{f}: file must be {n} MB or smaller.', '{f}: ফাইল সর্বোচ্চ {n} MB হতে পারবে।'], eEmail: ['Please enter a valid email.', 'সঠিক ইমেইল দিন।'],
+  eAns: ['Please answer: {f}', 'প্রশ্নের উত্তর দিন: {f}'], eAgree: ['Please tick the confirmation box.', 'তথ্য সত্য হওয়ার ঘরে টিক দিন।'],
+  eUp: ['Could not upload {f}. Please check the file type and size and try again.', '{f} আপলোড করা যায়নি। ফাইলের ধরন ও আকার দেখে আবার চেষ্টা করুন।'], eSend: ['Could not submit the application. Please try again.', 'আবেদন জমা দেওয়া যায়নি, আবার চেষ্টা করুন।'],
+  done: ['🎉 Thank you! Your application has been submitted.', '🎉 ধন্যবাদ, আপনার আবেদন জমা হয়েছে!'],
+  doneNote: ['Please note down this application number or take a screenshot. You can check your status anytime below using this number and your mobile number.<br><br>If you are shortlisted, we will contact you.', 'এই আবেদন নম্বরটি লিখে রাখুন বা স্ক্রিনশট নিন। নিচের ঘরে নম্বর আর মোবাইল দিয়ে যেকোনো সময় আবেদনের অবস্থা দেখতে পারবেন।<br><br>শর্টলিস্ট হলে আমরা আপনার সাথে যোগাযোগ করব।'],
+  stTitle: ['🔎 Check your application status', '🔎 আবেদনের অবস্থা দেখুন'], stCode: ['Application no. (e.g. MTM-J-0012)', 'আবেদন নম্বর (যেমন MTM-J-0012)'], stBtn: ['Check status', 'অবস্থা দেখুন'],
+  stNeed: ['Please enter both the application number and mobile number.', 'আবেদন নম্বর ও মোবাইল নম্বর দুটোই দিন।'], stNone: ['No application found with this number and mobile.', 'এই নম্বর ও মোবাইল দিয়ে কোনো আবেদন পাওয়া যায়নি।'],
+  foot: ['© MY TRAVELMATE · Your information is used only for recruitment and is never shared.', '© MY TRAVELMATE · আপনার তথ্য শুধু নিয়োগের কাজে ব্যবহার করা হবে, কারো সাথে শেয়ার করা হবে না।']
+};
+const T = (k, v) => { let s = (L[k] || [k, k])[BN ? 1 : 0]; if (v) Object.keys(v).forEach(x => s = s.replace('{' + x + '}', v[x])); return s; };
+const ERR_EN = { 'আবেদন গ্রহণ করা যায়নি': 'The application could not be accepted.', 'এই সার্কুলারটি এখন বন্ধ': 'This opening is now closed.', 'আবেদনের শেষ তারিখ পার হয়ে গেছে': 'The application deadline has passed.', 'সঠিক নাম লিখুন': 'Please enter a valid name.', 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)': 'Please enter a valid mobile number (01XXXXXXXXX).', 'সঠিক ইমেইল দিন': 'Please enter a valid email.', 'এই নম্বর দিয়ে এই পদে আগেই আবেদন করা হয়েছে': 'An application for this position has already been submitted with this mobile number.', 'এখন অনেক আবেদন আসছে, কিছুক্ষণ পর আবার চেষ্টা করুন': 'We are receiving many applications right now. Please try again shortly.', 'তথ্য অনেক বড়': 'The information is too long.' };
+const srvErr = m => { m = (m || '').replace(/^.*?:\s*/, '').trim(); return BN ? (m || T('eSend')) : (ERR_EN[m] || T('eSend')); };
+document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t));
+$('sc').placeholder = T('stCode'); $('sp').placeholder = T('phone');
 const SRC = (qs.get('src') || '').slice(0, 40);
 const FMAP = Object.fromEntries(YG_JOB_FIELDS.map(f => [f.key, f]));
+const flabel = f => BN ? f.label : (f.en || f.label);
 let JOBS = [];
-const fmtDate = d => d ? bn(new Date(d + 'T00:00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })) : '';
+const fmtDate = d => d ? num(new Date(d + 'T00:00:00').toLocaleDateString(BN ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })) : '';
+const keepQ = extra => { const p = new URLSearchParams(); if (extra) Object.entries(extra).forEach(([k, v]) => p.set(k, v)); if (SRC) p.set('src', SRC); if (BN) p.set('lang', 'bn'); const s = p.toString(); return location.pathname + (s ? '?' + s : ''); };
+const chips = j => `${j.dept ? `<span class="chip g">🏢 ${esc(j.dept)}</span>` : ''}${j.location ? `<span class="chip g">📍 ${esc(j.location)}</span>` : ''}${j.job_type ? `<span class="chip g">🕘 ${esc(j.job_type)}</span>` : ''}`;
 
 async function load() {
   const { data, error } = await sb.rpc('yg_jobs_public');
-  if (error) { $('app').innerHTML = '<div class="card err">সার্কুলার লোড করা যায়নি। একটু পরে আবার চেষ্টা করুন।</div>'; return; }
+  if (error) { $('app').innerHTML = '<div class="card err">' + T('loadErr') + '</div>'; return; }
   JOBS = data || [];
   const id = qs.get('job');
   if (id && JOBS.find(j => j.id === id)) return showJob(id);
   list();
 }
 function list() {
-  history.replaceState(null, '', location.pathname + (SRC ? '?src=' + encodeURIComponent(SRC) : ''));
-  if (!JOBS.length) { $('app').innerHTML = '<div class="card empty">এই মুহূর্তে কোনো চলমান সার্কুলার নেই। নতুন সার্কুলারের জন্য আমাদের ফেসবুক পেজে চোখ রাখুন।</div>'; return; }
+  history.replaceState(null, '', keepQ());
+  if (!JOBS.length) { $('app').innerHTML = '<div class="card empty">' + T('none') + '</div>'; return; }
   $('app').innerHTML = JOBS.map(j => `<div class="card job" data-id="${j.id}"><h3>${esc(j.title)}</h3>
-    <div class="meta">${j.dept ? `<span class="chip g">🏢 ${esc(j.dept)}</span>` : ''}${j.location ? `<span class="chip g">📍 ${esc(j.location)}</span>` : ''}${j.job_type ? `<span class="chip g">🕘 ${esc(j.job_type)}</span>` : ''}${j.deadline ? `<span class="chip">⏳ শেষ তারিখ: ${fmtDate(j.deadline)}</span>` : ''}</div>
-    <div style="margin-top:10px"><span class="btn" style="padding:8px 14px;font-size:15px">বিস্তারিত ও আবেদন →</span></div></div>`).join('');
+    <div class="meta">${chips(j)}${j.deadline ? `<span class="chip">⏳ ${T('deadline')}: ${fmtDate(j.deadline)}</span>` : ''}</div>
+    <div style="margin-top:10px"><span class="btn" style="padding:8px 14px;font-size:15px">${T('details')}</span></div></div>`).join('');
   document.querySelectorAll('.job').forEach(c => c.onclick = () => showJob(c.dataset.id));
 }
 function fieldHtml(f, req) {
-  const r = req ? ' <span class="r">*</span>' : '', rq = req ? ' required' : '';
-  if (f.type === 'textarea') return `<label>${esc(f.label)}${r}</label><textarea class="in" name="${f.key}" maxlength="3000" placeholder="${esc(f.ph || '')}"${rq}></textarea>`;
-  if (f.type === 'select') return `<label>${esc(f.label)}${r}</label><select class="in" name="${f.key}"${rq}><option value="">বাছাই করুন</option>${f.opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
-  if (f.type === 'file') return `<label>${esc(f.label)}${r}</label><input class="in" type="file" name="${f.key}" accept="${f.accept}"${rq}><div class="hint">সর্বোচ্চ ${bn(f.max)} MB</div>`;
-  return `<label>${esc(f.label)}${r}</label><input class="in" type="${f.type}" name="${f.key}" maxlength="300" placeholder="${esc(f.ph || '')}"${rq}>`;
+  const r = req ? ' <span class="r">*</span>' : '', rq = req ? ' required' : '', lb = esc(flabel(f)), ph = esc((BN ? f.phbn : null) || f.ph || '');
+  if (f.type === 'textarea') return `<label>${lb}${r}</label><textarea class="in" name="${f.key}" maxlength="3000" placeholder="${ph}"${rq}></textarea>`;
+  if (f.type === 'select') { const o = (BN && f.optsbn) ? f.optsbn : f.opts; return `<label>${lb}${r}</label><select class="in" name="${f.key}"${rq}><option value="">${T('select')}</option>${o.map(x => `<option>${esc(x)}</option>`).join('')}</select>`; }
+  if (f.type === 'file') return `<label>${lb}${r}</label><input class="in" type="file" name="${f.key}" accept="${f.accept}"${rq}><div class="hint">${T('maxMb', { n: num(f.max) })}</div>`;
+  return `<label>${lb}${r}</label><input class="in" type="${f.type}" name="${f.key}" maxlength="300" placeholder="${ph}"${rq}>`;
 }
 function showJob(id) {
   const j = JOBS.find(x => x.id === id); if (!j) return list();
-  history.replaceState(null, '', location.pathname + '?job=' + id + (SRC ? '&src=' + encodeURIComponent(SRC) : ''));
+  history.replaceState(null, '', keepQ({ job: id }));
   const fields = (j.fields || []).filter(f => FMAP[f.key]);
   const qsList = (j.questions || []).filter(q => q && q.q);
-  $('app').innerHTML = `<div class="card"><button class="back" id="bk">← সব সার্কুলার</button>
+  const ho = L.heardOpts[BN ? 1 : 0];
+  $('app').innerHTML = `<div class="card"><button class="back" id="bk">${T('back')}</button>
     <h2 style="margin:0;color:#7F1D1D">${esc(j.title)}</h2>
-    <div class="meta">${j.dept ? `<span class="chip g">🏢 ${esc(j.dept)}</span>` : ''}${j.location ? `<span class="chip g">📍 ${esc(j.location)}</span>` : ''}${j.job_type ? `<span class="chip g">🕘 ${esc(j.job_type)}</span>` : ''}${j.salary_text ? `<span class="chip g">💰 ${esc(j.salary_text)}</span>` : ''}${j.deadline ? `<span class="chip">⏳ শেষ তারিখ: ${fmtDate(j.deadline)}</span>` : ''}</div>
-    ${j.description ? `<div class="sec">কাজের বিবরণ</div><div class="pre">${esc(j.description)}</div>` : ''}
-    ${j.requirements ? `<div class="sec">যোগ্যতা ও শর্ত</div><div class="pre">${esc(j.requirements)}</div>` : ''}
+    <div class="meta">${chips(j)}${j.salary_text ? `<span class="chip g">💰 ${esc(j.salary_text)}</span>` : ''}${j.deadline ? `<span class="chip">⏳ ${T('deadline')}: ${fmtDate(j.deadline)}</span>` : ''}</div>
+    ${j.description ? `<div class="sec">${T('desc')}</div><div class="pre">${esc(j.description)}</div>` : ''}
+    ${j.requirements ? `<div class="sec">${T('req')}</div><div class="pre">${esc(j.requirements)}</div>` : ''}
   </div>
   <form class="card" id="fm" novalidate>
-    <div class="sec" style="margin-top:0">📝 আবেদন ফর্ম</div>
-    <div class="hint">* চিহ্নিত ঘর অবশ্যই পূরণ করতে হবে। পূরণ করতে ৫ মিনিটের মতো লাগবে।</div>
-    <label>পুরো নাম <span class="r">*</span></label><input class="in" name="name" maxlength="100" required>
-    <label>মোবাইল নম্বর <span class="r">*</span></label><input class="in" name="phone" inputmode="tel" placeholder="01XXXXXXXXX" maxlength="20" required>
+    <div class="sec" style="margin-top:0">${T('form')}</div>
+    <div class="hint">${T('formHint')}</div>
+    <label>${T('name')} <span class="r">*</span></label><input class="in" name="name" maxlength="100" autocomplete="name" required>
+    <label>${T('phone')} <span class="r">*</span></label><input class="in" name="phone" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="20" required>
     ${fields.map(f => fieldHtml(FMAP[f.key], !!f.req)).join('')}
     ${qsList.map((q, i) => `<label>${esc(q.q)}${q.req ? ' <span class="r">*</span>' : ''}</label><textarea class="in" name="q${i}" maxlength="3000"${q.req ? ' required' : ''}></textarea>`).join('')}
-    <label>আমাদের সার্কুলার কোথা থেকে জানলেন?</label>
-    <select class="in" name="heard"><option value="">বাছাই করুন</option><option>ফেসবুক পেজ</option><option>ফেসবুক গ্রুপ</option><option>পরিচিত কেউ</option><option>ওয়েবসাইট</option><option>অন্যান্য</option></select>
+    <label>${T('heard')}</label>
+    <select class="in" name="heard"><option value="">${T('select')}</option>${ho.map(o => `<option>${esc(o)}</option>`).join('')}</select>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <label style="font-weight:500;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="agree" style="margin-top:5px"> আমি নিশ্চিত করছি যে দেওয়া সব তথ্য সত্য।</label>
+    <label style="font-weight:500;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="agree" style="margin-top:5px"> ${T('agree')}</label>
     <div class="prog" id="pg"><i></i></div>
     <div id="fe"></div>
-    <button class="btn" id="sbm" style="margin-top:14px;width:100%">✅ আবেদন জমা দিন</button>
+    <button class="btn" id="sbm" style="margin-top:14px;width:100%">${T('submit')}</button>
   </form>`;
   $('bk').onclick = list;
   window.scrollTo({ top: 0, behavior: 'smooth' }); if (window.parent !== window) parent.postMessage({ mtmJoinTop: 1 }, '*');
@@ -134,65 +168,65 @@ function uuid() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().t
 async function submit(j, fields, qsList) {
   const fm = $('fm'), fe = $('fe'), btn = $('sbm'), pg = $('pg');
   const v = n => (fm.elements[n] && fm.elements[n].value || '').trim();
-  const fail = m => { fe.innerHTML = '<div class="err">' + esc(m) + '</div>'; btn.disabled = false; btn.textContent = '✅ আবেদন জমা দিন'; pg.style.display = 'none'; };
+  const fail = m => { fe.innerHTML = '<div class="err">' + esc(m) + '</div>'; btn.disabled = false; btn.textContent = T('submit'); pg.style.display = 'none'; };
   fe.innerHTML = '';
-  if (v('name').length < 3) return fail('পুরো নাম লিখুন।');
+  if (v('name').length < 3) return fail(T('eName'));
   const ph = v('phone').replace(/[^0-9+]/g, '').replace(/^\+?88/, '');
-  if (!/^01[3-9]\d{8}$/.test(ph)) return fail('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।');
+  if (!/^01[3-9]\d{8}$/.test(ph)) return fail(T('ePhone'));
   const data = {}, files = {}, upl = [];
   for (const f of fields) {
     const d = FMAP[f.key];
     if (d.type === 'file') {
       const fl = fm.elements[f.key].files[0];
-      if (!fl) { if (f.req) return fail(d.label + ' দিন।'); continue; }
-      if (fl.size > d.max * 1048576) return fail(d.label + ': ফাইল সর্বোচ্চ ' + bn(d.max) + ' MB হতে পারবে।');
+      if (!fl) { if (f.req) return fail(T('eNeed', { f: flabel(d) })); continue; }
+      if (fl.size > d.max * 1048576) return fail(T('eSize', { f: flabel(d), n: num(d.max) }));
       upl.push([f.key, fl]);
     } else {
       const val = v(f.key);
-      if (!val) { if (f.req) return fail(d.label + ' পূরণ করুন।'); continue; }
-      if (d.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val)) return fail('সঠিক ইমেইল দিন।');
+      if (!val) { if (f.req) return fail(T('eNeed', { f: flabel(d) })); continue; }
+      if (d.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val)) return fail(T('eEmail'));
       data[f.key] = val;
     }
   }
   const answers = [];
   for (let i = 0; i < qsList.length; i++) {
     const a = v('q' + i);
-    if (!a && qsList[i].req) return fail('প্রশ্নের উত্তর দিন: ' + qsList[i].q);
+    if (!a && qsList[i].req) return fail(T('eAns', { f: qsList[i].q }));
     answers.push({ q: qsList[i].q, a });
   }
   if (v('heard')) data.heard = v('heard');
-  if (!fm.elements.agree.checked) return fail('তথ্য সত্য হওয়ার ঘরে টিক দিন।');
-  btn.disabled = true; btn.textContent = 'জমা হচ্ছে…';
+  if (!fm.elements.agree.checked) return fail(T('eAgree'));
+  btn.disabled = true; btn.textContent = T('sending');
   const folder = 'apps/' + uuid();
-  if (upl.length) { pg.style.display = 'block'; }
+  if (upl.length) pg.style.display = 'block';
   for (let k = 0; k < upl.length; k++) {
     const [key, fl] = upl[k];
     const ext = (fl.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
     const path = folder + '/' + key + '.' + ext;
     const { error } = await sb.storage.from('job-files').upload(path, fl, { contentType: fl.type || undefined, upsert: false });
-    if (error) return fail(FMAP[key].label + ' আপলোড করা যায়নি। ফাইলের ধরন ও আকার দেখে আবার চেষ্টা করুন।');
+    if (error) return fail(T('eUp', { f: flabel(FMAP[key]) }));
     files[key] = path;
     pg.firstElementChild.style.width = Math.round((k + 1) / upl.length * 100) + '%';
   }
   const { data: res, error } = await sb.rpc('yg_job_apply', { p: { job_id: j.id, name: v('name'), phone: ph, email: data.email || '', data, answers, files, source: SRC || null, website: v('website') } });
-  if (error) return fail((error.message || '').replace(/^.*?:\s*/, '') || 'আবেদন জমা দেওয়া যায়নি, আবার চেষ্টা করুন।');
-  fm.outerHTML = `<div class="card ok">🎉 ধন্যবাদ, আপনার আবেদন জমা হয়েছে!<b class="code">${esc(res.code)}</b>এই আবেদন নম্বরটি লিখে রাখুন বা স্ক্রিনশট নিন। নিচের ঘরে নম্বর আর মোবাইল দিয়ে যেকোনো সময় আবেদনের অবস্থা দেখতে পারবেন।<br><br>শর্টলিস্ট হলে আমরা আপনার সাথে যোগাযোগ করব।</div>`;
+  if (error) return fail(srvErr(error.message));
+  fm.outerHTML = `<div class="card ok">${T('done')}<b class="code">${esc(res.code)}</b>${T('doneNote')}</div>`;
   $('sc').value = res.code; $('sp').value = ph;
+  if (window.parent !== window) parent.postMessage({ mtmJoinTop: 1 }, '*');
 }
 $('sbtn').onclick = async () => {
   const c = $('sc').value.trim(), p = $('sp').value.trim(), out = $('sres');
-  if (!c || !p) { out.innerHTML = '<div class="err">আবেদন নম্বর ও মোবাইল নম্বর দুটোই দিন।</div>'; return; }
+  if (!c || !p) { out.innerHTML = '<div class="err">' + T('stNeed') + '</div>'; return; }
   const { data, error } = await sb.rpc('yg_job_status', { p_code: c, p_phone: p });
-  if (error || !data) { out.innerHTML = '<div class="err">এই নম্বর ও মোবাইল দিয়ে কোনো আবেদন পাওয়া যায়নি।</div>'; return; }
+  if (error || !data) { out.innerHTML = '<div class="err">' + T('stNone') + '</div>'; return; }
   const s = YG_JOB_STATUS[data.status] || YG_JOB_STATUS.applied;
-  out.innerHTML = `<div class="st" style="background:${s[1]}14;color:${s[1]}">${esc(data.code)} · ${esc(data.title)}<br>${s[0]}${data.note ? `<div style="font-weight:500;margin-top:6px;color:#334155">${esc(data.note)}</div>` : ''}</div>`;
+  out.innerHTML = `<div class="st" style="background:${s[1]}14;color:${s[1]}">${esc(data.code)} · ${esc(data.title)}<br>${BN ? s[0] : s[2]}${data.note ? `<div style="font-weight:500;margin-top:6px;color:#334155">${esc(data.note)}</div>` : ''}</div>`;
 };
 load();
 // when shown inside the website page, tell it our height so there is no inner scrollbar
 if (window.parent !== window) {
   const post = () => parent.postMessage({ mtmJoinH: document.documentElement.scrollHeight }, '*');
   new ResizeObserver(post).observe(document.body); window.addEventListener('load', post); setInterval(post, 1500);
-  document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a && !a.target) a.target = '_blank'; });
 }
 </script>
 </body>
