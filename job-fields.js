@@ -1,6 +1,8 @@
 /* Field catalog shared by the Join Our Team page (English by default, Bangla on /bn/) and the admin screen (label = Bangla) */
 window.YG_JOB_FIELDS = [
   { key: 'email', label: 'ইমেইল', en: 'Email', type: 'email', ph: 'example@gmail.com' },
+  { key: 'gender', label: 'লিঙ্গ', en: 'Gender', type: 'radio', opts: ['Male', 'Female'], optsbn: ['পুরুষ', 'নারী'] },
+  { key: 'work_mode', label: 'কাজের মাধ্যম', en: 'Work mode', type: 'radio', opts: ['Online (work from home)', 'Office (on-site)'], optsbn: ['অনলাইন (বাসা থেকে)', 'অফিসে বসে'] },
   { key: 'whatsapp', label: 'হোয়াটসঅ্যাপ নম্বর', en: 'WhatsApp number', type: 'tel', ph: '01XXXXXXXXX' },
   { key: 'job_pref', label: 'পছন্দের কাজের ধরন', en: 'Preferred job type', type: 'radio', opts: ['Part-time', 'Full-time', 'Either'], optsbn: ['পার্ট-টাইম', 'ফুল-টাইম', 'যেকোনো'] },
   { key: 'studying', label: 'এখন পড়াশোনা করছেন?', en: 'Are you currently studying?', type: 'radio', opts: ['Yes', 'No'], optsbn: ['হ্যাঁ', 'না'] },
