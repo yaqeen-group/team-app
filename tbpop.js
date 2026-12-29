@@ -58,15 +58,11 @@
     const w = document.createElement('div');
     w.className = 'tbp';
     w.innerHTML = `<div class="bx" role="dialog" aria-modal="true">
-      <div class="hd"><img src="mtm-logo.png" alt=""><span><b>📢 MY TRAVELMATE Team Board</b><small>আপনার ${bn(list.length)}টি বিজ্ঞপ্তি পড়া বাকি — সবগুলো পড়ুন</small></span></div>
+      <div class="hd"><img src="mtm-logo.png" alt=""><span><b>📢 MY TRAVELMATE Team Board</b><small>আপনার ${bn(list.length)}টি বিজ্ঞপ্তি পড়া বাকি</small></span></div>
       <div class="ls">${html}</div>
-      <div class="ft"><button class="ok" disabled>নিচ পর্যন্ত পড়ুন ↓</button><div class="hint">সব পড়া শেষ হলে "পড়েছি" চাপুন</div></div></div>`;
+      <div class="ft"><button class="ok">✓ পড়েছি</button></div></div>`;
     document.body.appendChild(w);
     const ls = w.querySelector('.ls'), ok = w.querySelector('.ok');
-    const ready = () => { ok.disabled = false; ok.textContent = '✓ পড়েছি'; };
-    const chk = () => { if (ls.scrollTop + ls.clientHeight >= ls.scrollHeight - 30) ready(); };
-    ls.addEventListener('scroll', chk, { passive: true });
-    setTimeout(chk, 400);
     ok.onclick = async () => {
       ok.disabled = true; ok.textContent = '...';
       try { await sb.rpc('mark_read', { conv: TB }); } catch (e) {}
