@@ -63,6 +63,8 @@
       <div class="ft"><button class="ok">✓ পড়েছি</button></div></div>`;
     document.body.appendChild(w);
     const ls = w.querySelector('.ls'), ok = w.querySelector('.ok');
+    const toEnd = () => { ls.scrollTop = ls.scrollHeight; };
+    toEnd(); requestAnimationFrame(toEnd); setTimeout(toEnd, 300); setTimeout(toEnd, 1000);
     ok.onclick = async () => {
       ok.disabled = true; ok.textContent = '...';
       try { await sb.rpc('mark_read', { conv: TB }); } catch (e) {}
