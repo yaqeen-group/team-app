@@ -2,7 +2,7 @@
 const JOB_SITE = 'https://mytravelmateofficial.com/join-our-team/';
 function jobLink(id) { return JOB_SITE + '?job=' + id; }
 function jobAdm() { return isAdmin(); }
-function jobCanView() { return isAdmin() || !!(state.profile && (state.profile.role === 'manager' || state.profile.observer)); }
+function jobCanView() { return isAdmin(); }
 (function () {
   const st = document.createElement('style');
   st.textContent = 'select.jbs{-webkit-appearance:none;appearance:none;height:42px;line-height:normal;color:#1E293B;padding:0 38px 0 12px!important;margin:0!important;font-size:14px;font-weight:600;background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27 viewBox=%270 0 12 8%27%3E%3Cpath d=%27M1 1.5l5 5 5-5%27 fill=%27none%27 stroke=%27%23475569%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") no-repeat right 14px center/12px 8px!important;flex:1 1 auto!important;width:auto!important;min-width:0;cursor:pointer}.jbsv{flex:0 0 auto!important;width:auto!important;padding:0 18px!important;height:42px;white-space:nowrap}';

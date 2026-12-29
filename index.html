@@ -759,7 +759,7 @@ async function renderMembers(filter='active'){
   });
 }
 
-async function logout(){ await sb.auth.signOut(); state.profile = null; renderLogin(); }
+async function logout(){ try { if (pushSupported()) { const r = await navigator.serviceWorker.ready, sub = await r.pushManager.getSubscription(); if (sub) await sb.rpc('yg_push_release', { p_endpoint: sub.endpoint }); } } catch (e) {} await sb.auth.signOut(); state.profile = null; renderLogin(); }
 
 
 /* =========================================================
@@ -2024,8 +2024,7 @@ async function savePush(silent) {
     }
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     const j = sub.toJSON();
-    await sb.from('yg_push_subscriptions').delete().eq('endpoint', j.endpoint);
-    const { error } = await sb.from('yg_push_subscriptions').insert({ user_id: state.profile.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 200) });
+    const { error } = await sb.rpc('yg_push_claim', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 200) });
     if (error) throw error;
     if (!silent) toast('🔔 নোটিফিকেশন চালু হয়েছে ✓');
     return true;
@@ -3278,12 +3277,13 @@ window.viewPerfTeam = viewPerfTeam;
 <script src="archive.js?v=1"></script>
 <script src="msgtpl.js?v=2"></script>
 <script src="dailynotice.js?v=6"></script>
-<script src="ann.js?v=3"></script>
+<script src="tbpop.js?v=1"></script>
+<script src="ann.js?v=4"></script>
 <script src="homeorder.js?v=3"></script>
 <script src="wr.js?v=1"></script>
 <script src="pa.js?v=1"></script>
 <script src="job-fields.js?v=4"></script>
-<script src="jobs.js?v=4"></script>
+<script src="jobs.js?v=5"></script>
 <script src="pagemsg.js?v=7"></script>
 <script src="perfscore.js?v=3"></script>
 <script src="privpic.js?v=1"></script>

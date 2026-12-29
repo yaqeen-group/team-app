@@ -145,5 +145,5 @@
       el.appendChild(b);
     });
   }
-  window.ygAnn = { card, after };
+  window.ygAnn = { card, after, prime: rows => (rows || []).forEach(r => C[r.message_id] = r.card) };
 })();
