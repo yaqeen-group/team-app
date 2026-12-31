@@ -21,7 +21,9 @@ const MET_ICON = {
   student: ['#EEF2FF', '#4F46E5', '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1 3 3 6 3s6-2 6-3v-5"/>'],
   visa: ['#ECFEFF', '#0891B2', '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M9 17h6"/>'],
   ticket: ['#FFF7ED', '#EA580C', '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>'],
-  pakulla: ['#F0FDF4', '#16A34A', '<path d="M3 9 5 4h14l2 5M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>']
+  pakulla: ['#F0FDF4', '#16A34A', '<path d="M3 9 5 4h14l2 5M4 9v11h16V9M3 9h18M9 20v-6h6v6"/>'],
+  website: ['#EFF6FF', '#2563EB', '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8M12 18v3"/>'],
+  hisab: ['#FDF4FF', '#A21CAF', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/>']
 };
 const pctOf = (a, t) => t ? a / t * 100 : 0;
 const bnD = x => String(x).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
@@ -64,7 +66,7 @@ async function glHome() {
     const hs = document.getElementById('glhis'); if (hs) hs.onclick = glHistory;
   } catch (e) { const b = document.getElementById('hgl'); if (b) b.remove(); }
 }
-const METRICS = [['student', '🎓 স্টুডেন্ট (জন)'], ['visa', '🛂 ভিসা (টি)'], ['ticket', '✈️ এয়ার টিকিট (টি)'], ['pakulla', '🏪 পাকুল্লা অফিসের সেল (৳)']];
+const METRICS = [['student', '🎓 স্টুডেন্ট (জন)'], ['visa', '🛂 ভিসা (টি)'], ['ticket', '✈️ এয়ার টিকিট (টি)'], ['pakulla', '🏪 পাকুল্লা অফিসের সেল (৳)'], ['website', '🌐 ওয়েবসাইট সেল (টি)'], ['hisab', '🧾 Yaqeen Hisab সাইনআপ (টি)']];
 function glAdd() {
   sheet('<h3>＋ অর্জন যোগ করুন</h3><label>কোনটা</label><select class="in" id="glm">' + METRICS.map(m => '<option value="' + m[0] + '">' + m[1] + '</option>').join('') + '</select>'
     + '<label>কতটা (সংখ্যা বা টাকা)</label><input class="in" id="gla" type="number" inputmode="decimal" placeholder="যেমন ১ বা ২৫০০">'
