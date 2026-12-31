@@ -31,7 +31,7 @@ const CSS = `<style id="h7css">
 .tile,#mgwrap .mg,.x-t,.x-card,.x-box,.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .tile,#mgwrap .mg{background:#fff!important}
 .tile .ic.lkm::after,.qi .qic.lk::after{display:none!important}
-html,body{background:#F4F6FA!important}
+html:not(#_h7),html:not(#_h7) body{background:#F4F6FA!important}
 .a-float,.a-ring,.a-pulse,.a-spin,.a-grow,.a-wave,.x-oic,.qi .qic.lk,.tile .ic,[class*="lk-sq"]{animation:none!important}
 .view.h7on>*:not(#h7){display:none!important}
 #h7{font-family:Inter,'Noto Sans Bengali',system-ui,sans-serif;color:#0F172A;padding-bottom:90px}
