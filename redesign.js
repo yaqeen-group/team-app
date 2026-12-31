@@ -160,12 +160,13 @@ function homeBuild() {
       const gpt = find(/gptq/), gptIc = gpt && gpt.querySelector('img,svg') ? gpt.querySelector('img,svg').outerHTML : '';
       const oq = re => { const o = find(re); return o ? CL(o.querySelector('.qic'), 'float') : ''; };
       const items = [
-        ['xq-ch', 'Chats', oq(/Chats/) || I('chats-circle', '#16A34A', '#4ADE80'), () => go('chats')],
-        ['xq-no', 'Notices', oq(/Notices/) || I('megaphone', '#F97316', '#FDBA74'), () => go('notices')],
-        ['xq-tk', 'Tasks', oq(/Tasks/) || I('check-square', '#2563EB', '#60A5FA'), () => go('tasks')],
-        ['xq-cr', 'CRM', oq(/CRM/) || I('chart-bar', '#E11D48', '#FB7185'), () => go('crm')],
-        ['xq-gg', 'Google', oq(/ggq/) || I('sparkle', '#4285F4', '#34A853'), () => { const o = find(/ggq/); o && o.click(); }],
-        ['xq-fb', 'Facebook', oq(/fbq/) || I('facebook-logo', '#1877F2', '#3B82F6'), () => { const o = find(/fbq/); o && o.click(); }],
+        ['xq-ch', 'Chats', GI('💬', '#DCFCE7', '#86EFAC', 'float'), () => go('chats')],
+        ['xq-no', 'Notices', GI('📢', '#FFEDD5', '#FDBA74', 'wave'), () => go('notices')],
+        ['xq-cr', 'CRM', GI('📊', '#FFE4E6', '#FDA4AF', 'float'), () => go('crm')],
+        ['xq-un', 'University', GI('🎓', '#DBEAFE', '#C7D2FE', 'float'), () => { if (typeof viewUnis === 'function') viewUnis(); }],
+        ['xq-sp', 'SOP', GI('📑', '#FEF3C7', '#FCD34D', 'float'), () => { if (typeof viewSops === 'function') viewSops(); }],
+        ['xq-at', 'Attendance', GI('🕒', '#E0F2FE', '#7DD3FC', 'float'), () => { if (typeof viewAttendance === 'function') viewAttendance(); }],
+        ['xq-fb', 'Facebook', GI('<b style="font:900 28px/1 Arial,sans-serif;color:#fff">f</b>', '#1877F2', '#3B82F6', 'float'), () => { const o = find(/fbq/); o ? o.click() : window.open('https://www.facebook.com/', '_blank'); }],
         ['xq-mo', 'More', GI('🧩', '#E9D5FF', '#C4B5FD', 'wave'), () => go('menu')]
       ];
       qg.style.display = 'none';
