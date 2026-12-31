@@ -28,7 +28,7 @@ const SV = {
 };
 const CSS = `<style id="h7css">
 #lkbg,#lkfx{display:none!important}
-body{background:#F4F6FA!important}
+html,body{background:#F4F6FA!important}
 .a-float,.a-ring,.a-pulse,.a-spin,.a-grow,.a-wave,.x-oic,.qi .qic.lk,.tile .ic,[class*="lk-sq"]{animation:none!important}
 .view.h7on>*:not(#h7){display:none!important}
 #h7{font-family:Inter,'Noto Sans Bengali',system-ui,sans-serif;color:#0F172A;padding-bottom:90px}
@@ -41,7 +41,7 @@ body{background:#F4F6FA!important}
 .h7bell{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center;color:#fff;position:relative}
 .h7bell i{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;border-radius:9px;background:#F43F5E;font-size:10px;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #123E8F}
 .h7av{border-radius:50%;padding:2px;background:#fff;display:flex}
-.h7hi{margin-top:16px}.h7hi p{font-size:12.5px;opacity:.78}.h7hi h1{font-size:21px;font-weight:700;margin-top:2px;line-height:1.25}
+.h7hi{margin-top:16px}.h7hi p{font-size:12.5px;opacity:.78}.h7hi h1{color:#fff;font-size:21px;font-weight:700;margin-top:2px;line-height:1.25}
 .h7hi .ds{font-size:12px;opacity:.78;margin-top:4px}
 .h7w{padding:0 14px;margin-top:-46px}
 .h7stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -60,7 +60,7 @@ body{background:#F4F6FA!important}
 .h7rd{font-size:12px;font-weight:700;background:#EA580C;color:#fff;padding:7px 12px;border-radius:10px;flex:none}
 .h7ban{margin-top:12px;border-radius:18px;background:linear-gradient(120deg,#0B2A6F,#1E40AF 60%,#2563EB);color:#fff;padding:16px;display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;width:100%;text-align:left;font:inherit;border:0;cursor:pointer}
 .h7ban:after{content:'';position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.07)}
-.h7ban small{font-size:11px;letter-spacing:.8px;opacity:.78;font-weight:700}.h7ban h3{font-size:17px;margin-top:3px}.h7ban p{font-size:12px;opacity:.85;margin-top:3px}
+.h7ban small{font-size:11px;letter-spacing:.8px;opacity:.78;font-weight:700}.h7ban h3{font-size:17px;margin-top:3px;color:#fff}.h7ban p{font-size:12px;opacity:.85;margin-top:3px}
 .h7ring{margin-left:auto;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;position:relative;z-index:1}
 .h7ring b{width:48px;height:48px;border-radius:50%;background:#14378C;display:flex;align-items:center;justify-content:center;font-size:13px}
 .h7sec{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px}.h7sec b{font-size:14.5px;font-weight:700}.h7sec button{font:inherit;font-size:12px;color:#2563EB;font-weight:600;background:none;border:0}
