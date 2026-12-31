@@ -58,7 +58,7 @@
   }
 
   function mission() {
-    const g = document.getElementById('hgl'); if (!g) return;
+    const g = document.getElementById('hgl'); if (!g || document.getElementById('h7')) return;
     const hb = document.getElementById('hb');
     const secs = [...document.querySelectorAll('.hsec, .x-sec')];
     const target = secs.find(h => /আজকের টিম|Today'?s team|team (schedule|stat)/i.test(h.textContent))
