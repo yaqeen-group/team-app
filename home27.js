@@ -1,0 +1,300 @@
+/* 🏠 Home 2027 — clean professional home (static background, organized sections, team chart) */
+{
+const TB_CONV = '91f05bd7-f8cb-4f57-9317-f51b8eb3efb9';
+const UNS = id => 'https://images.unsplash.com/' + id + '?w=120&h=120&fit=crop&auto=format&q=70';
+const MPHOTO = {
+  ticket: ['photo-1436491865332-7a61a109cc05', '✈️'], visa: ['photo-1581553673739-c4906b5d0de8', '🛂'], student: ['photo-1627556704302-624286467c65', '🎓'],
+  website: ['photo-1496181133206-80ce9b88a853', '🌐'], hisab: ['photo-1611125832047-1d7ad1e8e48f', '🧾'], pakulla: ['photo-1765994616914-0bf1282fd4db', '🏪']
+};
+const MCOL = { ticket: '#EA580C', visa: '#0891B2', student: '#4F46E5', website: '#2563EB', hisab: '#A21CAF', pakulla: '#16A34A' };
+const BN = n => Number(n || 0).toLocaleString('bn-BD');
+const BNM = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+const BND = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+const BNDS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
+const EN_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const boss = () => (typeof isAdmin === 'function' && isAdmin()) || !!(state.profile && state.profile.observer);
+const GI = (emo, a, b) => '<span class="h7q" style="background:linear-gradient(140deg,' + a + ',' + b + ')">' + emo + '</span>';
+const dAdd = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const bdDate = iso => new Date(Date.parse(iso) + 6 * 3600000).toISOString().slice(0, 10);
+const SV = {
+  task: '<svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  doc: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
+  user: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M17 11l2 2 4-4"/></svg>',
+  bell: '<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>',
+  drop: '<svg viewBox="0 0 24 24"><path d="M12 3c-1 3-4 4-4 8a4 4 0 0 0 8 0c0-4-3-5-4-8z"/><path d="M4 21h16"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>'
+};
+const CSS = `<style id="h7css">
+#lkbg,#lkfx{display:none!important}
+body{background:#F4F6FA!important}
+.a-float,.a-ring,.a-pulse,.a-spin,.a-grow,.a-wave,.x-oic,.qi .qic.lk,.tile .ic,[class*="lk-sq"]{animation:none!important}
+.view.h7on>*:not(#h7){display:none!important}
+#h7{font-family:Inter,'Noto Sans Bengali',system-ui,sans-serif;color:#0F172A;padding-bottom:90px}
+#h7 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.h7hd{background:linear-gradient(160deg,#0B2A6F 0%,#123E8F 100%);color:#fff;padding:16px 18px 62px;border-radius:0 0 26px 26px}
+.h7top{display:flex;align-items:center;gap:10px}
+.h7top img{width:38px;height:38px;border-radius:11px;background:#fff;padding:3px}
+.h7bn b{display:block;font-size:15px;font-weight:700}.h7bn small{font-size:10.5px;opacity:.7;letter-spacing:1px}
+.h7r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.h7bell{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center;color:#fff;position:relative}
+.h7bell i{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;border-radius:9px;background:#F43F5E;font-size:10px;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #123E8F}
+.h7av{border-radius:50%;padding:2px;background:#fff;display:flex}
+.h7hi{margin-top:16px}.h7hi p{font-size:12.5px;opacity:.78}.h7hi h1{font-size:21px;font-weight:700;margin-top:2px;line-height:1.25}
+.h7hi .ds{font-size:12px;opacity:.78;margin-top:4px}
+.h7w{padding:0 14px;margin-top:-46px}
+.h7stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.h7st{border-radius:16px;padding:13px 14px;color:#fff;position:relative;overflow:hidden;box-shadow:0 6px 16px rgba(15,23,42,.10);text-align:left;font:inherit;border:0;cursor:pointer}
+.h7st small{font-size:12px;opacity:.92}.h7st b{display:block;font-size:22px;font-weight:800;margin-top:4px}
+.h7st span{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.h7st span svg{width:16px!important;height:16px!important}
+.h7st:active,.h7t:active,.h7tb:active,.h7ban:active,.h7row:active{transform:scale(.98)}
+.s1{background:linear-gradient(135deg,#1D4ED8,#2563EB)}.s2{background:linear-gradient(135deg,#E11D48,#F43F5E)}.s3{background:linear-gradient(135deg,#059669,#10B981)}.s4{background:linear-gradient(135deg,#7C3AED,#A855F7)}
+.h7card{background:#fff;border-radius:16px;border:1px solid #E8ECF3;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.h7tb{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:14px;border:1.5px solid #FDBA74;background:linear-gradient(90deg,#FFF7ED,#fff);width:100%;text-align:left;font:inherit;cursor:pointer}
+.h7tbi{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#FED7AA,#FDBA74);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.h7tb .tt{display:flex;align-items:center;gap:6px;min-width:0}.h7tb .tt b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h7tb small{display:block;font-size:11.5px;color:#64748B;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h7nw{font-size:10px;font-weight:700;background:#EF4444;color:#fff;padding:2px 7px;border-radius:99px;white-space:nowrap;flex:none}
+.h7rd{font-size:12px;font-weight:700;background:#EA580C;color:#fff;padding:7px 12px;border-radius:10px;flex:none}
+.h7ban{margin-top:12px;border-radius:18px;background:linear-gradient(120deg,#0B2A6F,#1E40AF 60%,#2563EB);color:#fff;padding:16px;display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;width:100%;text-align:left;font:inherit;border:0;cursor:pointer}
+.h7ban:after{content:'';position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.07)}
+.h7ban small{font-size:11px;letter-spacing:.8px;opacity:.78;font-weight:700}.h7ban h3{font-size:17px;margin-top:3px}.h7ban p{font-size:12px;opacity:.85;margin-top:3px}
+.h7ring{margin-left:auto;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;position:relative;z-index:1}
+.h7ring b{width:48px;height:48px;border-radius:50%;background:#14378C;display:flex;align-items:center;justify-content:center;font-size:13px}
+.h7sec{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px}.h7sec b{font-size:14.5px;font-weight:700}.h7sec button{font:inherit;font-size:12px;color:#2563EB;font-weight:600;background:none;border:0}
+.h7qa{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;padding:16px 8px}
+.h7t{text-align:center;font:inherit;font-size:11.5px;font-weight:600;color:#334155;background:none;border:0;cursor:pointer;position:relative}
+.h7q{width:50px;height:50px;border-radius:15px;display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-size:23px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.06),0 4px 10px rgba(15,23,42,.08)}
+.h7row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #F1F4F8;width:100%;text-align:left;font:inherit;background:none;border-left:0;border-right:0;border-bottom:0;cursor:pointer}.h7row:first-child{border-top:0}
+.h7row .ri{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.h7row div b{display:block;font-size:13.5px;font-weight:600}.h7row div small{font-size:11.5px;color:#64748B}
+.h7tag{margin-left:auto;font-size:11px;font-weight:600;padding:4px 9px;border-radius:99px;white-space:nowrap}
+.h7pill{font-size:11.5px;padding:5px 11px;border-radius:99px;background:#F1F5F9;color:#475569;font-weight:600;border:0;font-family:inherit}
+.h7pill.on{background:#0B2A6F;color:#fff}
+.h7lg{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.h7mini{background:#F8FAFC;border:1px solid #EEF2F7;border-radius:12px;padding:8px 10px;min-width:0}.h7mini small{font-size:11px;color:#64748B;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h7mini b{display:block;font-size:16px;font-weight:800}
+.h7m{display:flex;align-items:center;gap:11px;margin-top:11px}
+.h7m .ph{width:38px;height:38px;border-radius:11px;flex:none;background:#F1F5F9 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:17px;overflow:hidden}
+.h7m .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.h7m .mb{flex:1;min-width:0}.h7m .l{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}.h7m .l span{color:#64748B;white-space:nowrap}
+.h7bar{height:6px;border-radius:9px;background:#EEF2F7;margin-top:5px;overflow:hidden}.h7bar i{display:block;height:100%;border-radius:9px;transition:width 1s}
+.h7alerts>*{margin-top:12px!important}
+#h7 .empty{font-size:12.5px;color:#64748B;padding:14px;text-align:center}
+</style>`;
+
+function css() { if (!document.getElementById('h7css')) document.head.insertAdjacentHTML('beforeend', CSS); }
+const bd = () => document.getElementById('h7');
+
+/* ---------- open tasks list (admin: all, member: own) ---------- */
+async function viewOpenTasks(overdue) {
+  if (overdue && typeof viewOverdue === 'function') return viewOverdue();
+  cleanupChannels();
+  const me = state.profile.id, all = boss();
+  $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>✅ ' + (all ? 'টিমের চলমান টাস্ক' : 'আমার চলমান টাস্ক') + '</h1></div><div class="pad" id="otb" style="padding-top:8px"><div class="cen"><div class="spin dark"></div></div></div>';
+  document.getElementById('bk').onclick = () => go('home');
+  await loadPeople();
+  let q = sb.from('tasks').select('id,title,due_date,status,assigned_to,priority').neq('status', 'completed').order('due_date', { ascending: true, nullsFirst: false }).limit(400);
+  if (!all) q = q.eq('assigned_to', me);
+  const { data, error } = await q; const box = document.getElementById('otb'); if (!box) return;
+  if (error) { box.innerHTML = '<div class="msg err">' + esc(friendlyError(error)) + '</div>'; return; }
+  const list = data || []; if (!list.length) { box.innerHTML = '<div class="empty">🎉 কোনো চলমান টাস্ক নেই</div>'; return; }
+  const now = Date.now(), groups = {};
+  list.forEach(t => { (groups[t.assigned_to] = groups[t.assigned_to] || []).push(t); });
+  const row = t => { const od = t.due_date && Date.parse(t.due_date) < now; return '<button class="card" data-t="' + t.id + '" style="display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px' + (od ? ';border:1.5px solid #fca5a5' : '') + '"><b style="font-size:13.5px">' + esc(t.title) + '</b><div class="mut" style="font-size:12px;margin-top:3px">' + (t.due_date ? (od ? '⏰ সময় পার · ' : '📅 ') + esc(fmtDate(t.due_date)) : 'ডেডলাইন নেই') + '</div></button>'; };
+  box.innerHTML = '<div class="mut" style="font-size:12.5px">মোট ' + BN(list.length) + 'টা চলমান টাস্ক</div>'
+    + Object.keys(groups).map(u => (all ? '<div class="sec" style="margin-top:16px">👤 ' + esc((ui.people[u] || {}).full_name || 'সদস্য') + ' · ' + BN(groups[u].length) + 'টা</div>' : '') + groups[u].map(row).join('')).join('');
+  box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => viewTask(b.dataset.t));
+}
+window.viewOpenTasks = viewOpenTasks;
+
+/* ---------- render ---------- */
+async function build() {
+  const view = document.querySelector('.view'); if (!view || !state.profile || ui.tab !== 'home') return;
+  if (document.getElementById('h7')) return;
+  css();
+  const p = state.profile, all = boss(), today = todayDhaka(), dt = new Date(today + 'T00:00:00');
+  const desig = p.designation || (all ? 'Admin' : '');
+  view.insertAdjacentHTML('afterbegin', '<div id="h7">'
+    + '<div class="h7hd"><div class="h7top"><img src="icon-192.png" alt=""><div class="h7bn"><b>Yaqeen Group</b><small>TEAM WORKSPACE</small></div>'
+    + '<div class="h7r"><button class="h7bell" id="h7bell">' + SV.bell + '<i id="h7nb" hidden></i></button><button class="h7av" id="h7av">' + avatar(p.full_name, p.id, 34) + '</button></div></div>'
+    + '<div class="h7hi"><p>আসসালামু আলাইকুম,</p><h1>' + esc(p.full_name) + '</h1><div class="ds">' + BND[dt.getDay()] + ', ' + BN(dt.getDate()) + ' ' + BNM[dt.getMonth()] + ' ' + BN(dt.getFullYear()).replace(/,/g, '') + (desig ? ' · ' + esc(desig) : '') + '</div></div></div>'
+    + '<div class="h7w">'
+    + '<div class="h7stats">'
+    + '<button class="h7st s1" id="h7s1"><small>' + (all ? 'চলমান টাস্ক (টিম)' : 'আমার চলমান টাস্ক') + '</small><b id="h7v1">–</b><span>' + SV.task + '</span></button>'
+    + '<button class="h7st s2" id="h7s2"><small>সময় পার হয়েছে</small><b id="h7v2">–</b><span>' + SV.clock + '</span></button>'
+    + '<button class="h7st s3" id="h7s3"><small>আজকের রিপোর্ট</small><b id="h7v3">–</b><span>' + SV.doc + '</span></button>'
+    + '<button class="h7st s4" id="h7s4"><small>আজকের হাজিরা</small><b id="h7v4">–</b><span>' + SV.user + '</span></button></div>'
+    + '<div class="h7alerts" id="h7al"></div>'
+    + '<button class="h7card h7tb" id="h7tb"><div class="h7tbi">📢</div><div style="flex:1;min-width:0"><div class="tt"><b>MY TRAVELMATE Team Board</b><span class="h7nw" id="h7tbn" hidden></span></div><small id="h7tbl">লোড হচ্ছে…</small></div><span class="h7rd">পড়ুন</span></button>'
+    + '<button class="h7ban" id="h7ban"><div><small id="h7mk">MISSION</small><h3 id="h7md">–</h3><p id="h7mp">টার্গেট লোড হচ্ছে…</p></div><div class="h7ring" id="h7rg" style="background:conic-gradient(#38BDF8 0 0%,rgba(255,255,255,.18) 0 100%)"><b id="h7rp">০%</b></div></button>'
+    + '<div class="h7sec"><b>Quick Access</b><button id="h7all">সব দেখুন</button></div>'
+    + '<div class="h7card h7qa">'
+    + '<button class="h7t" id="q-ch">' + GI('💬', '#DCFCE7', '#86EFAC') + 'Chats</button>'
+    + '<button class="h7t" id="q-no">' + GI('📢', '#FFEDD5', '#FDBA74') + 'Notices</button>'
+    + '<button class="h7t" id="q-tg">' + GI('🎯', '#FEE2E2', '#FCA5A5') + 'Daily Target</button>'
+    + '<button class="h7t" id="q-ld">' + GI('➕', '#FEF3C7', '#FCD34D') + 'Add Lead</button>'
+    + '<button class="h7t" id="q-un">' + GI('🎓', '#DBEAFE', '#C7D2FE') + 'University</button>'
+    + '<button class="h7t" id="q-sp">' + GI('📑', '#FEF9C3', '#FDE047') + 'SOP</button>'
+    + '<button class="h7t" id="q-at">' + GI('🕒', '#E0F2FE', '#7DD3FC') + 'Attendance</button>'
+    + '<button class="h7t" id="q-mo">' + GI('🧩', '#F3E8FF', '#D8B4FE') + 'More</button></div>'
+    + '<div class="h7sec"><b>আজকের কাজ</b></div>'
+    + '<div class="h7card">'
+    + '<button class="h7row" id="h7mt"><div class="ri" style="background:#EFF6FF;color:#2563EB">' + SV.mic + '</div><div><b id="h7mtt">মিটিং</b><small id="h7mts">–</small></div><span class="h7tag" style="background:#EFF6FF;color:#1D4ED8">দেখুন</span></button>'
+    + '<button class="h7row" id="h7rp2"><div class="ri" style="background:#ECFDF5;color:#059669">' + SV.doc + '</div><div><b>Daily Report</b><small id="h7rps">–</small></div><span class="h7tag" id="h7rpt" style="background:#F1F5F9;color:#475569">দেখুন</span></button>'
+    + '<button class="h7row" id="h7sl"><div class="ri" style="background:#F0FDF4;color:#16A34A">' + SV.drop + '</div><div><b>নামাজের হিসাব</b><small id="h7sls">–</small></div><span class="h7tag" style="background:#F1F5F9;color:#475569">দেখুন</span></button></div>'
+    + '<div class="h7sec"><b>' + (all ? 'টিমের পারফরম্যান্স' : 'আমার পারফরম্যান্স') + ' · গত ৭ দিন</b><button id="h7pr">পুরো রিপোর্ট</button></div>'
+    + '<div class="h7card" style="padding:14px" id="h7ch"><div class="cen" style="padding:30px"><div class="spin dark"></div></div></div>'
+    + '<div class="h7sec"><b id="h7mh">Mission</b><button id="h7mr">' + (all ? 'রিপোর্ট / এডিট' : 'বিস্তারিত') + '</button></div>'
+    + '<div class="h7card" style="padding:4px 14px 14px" id="h7ms"><div class="cen" style="padding:20px"><div class="spin dark"></div></div></div>'
+    + '</div></div>');
+  view.classList.add('h7on');
+  const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+  on('h7bell', () => go('notif')); on('h7av', () => renderProfile());
+  on('h7s1', () => viewOpenTasks(false)); on('h7s2', () => viewOpenTasks(true));
+  on('h7s3', () => all ? (window.ygReportDash ? ygReportDash() : viewReport()) : viewReport());
+  on('h7s4', () => all && typeof viewAttendanceAdmin === 'function' ? viewAttendanceAdmin() : viewAttendance());
+  on('h7tb', () => openChat(TB_CONV));
+  on('h7ban', () => { const b = document.getElementById('h7ms'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  on('h7all', () => go('menu')); on('q-ch', () => go('chats')); on('q-no', () => go('notices'));
+  on('q-tg', () => (typeof viewTargets === 'function' ? viewTargets() : go('menu')));
+  on('q-ld', () => openCRM('/contacts/add'));
+  on('q-un', () => { if (typeof viewUnis === 'function') viewUnis(); }); on('q-sp', () => { if (typeof viewSops === 'function') viewSops(); });
+  on('q-at', () => viewAttendance()); on('q-mo', () => go('menu'));
+  on('h7mt', () => (window.viewMeetings ? viewMeetings() : null));
+  on('h7rp2', () => all ? (window.ygReportDash ? ygReportDash() : viewReport()) : viewReport());
+  on('h7sl', () => all && typeof viewSalahAdmin === 'function' ? viewSalahAdmin() : viewSalah());
+  on('h7pr', () => all ? (window.ygReportDash ? ygReportDash() : null) : (typeof viewPerfPerson === 'function' ? viewPerfPerson(p.id) : viewTargets()));
+  on('h7mr', () => { const b = document.getElementById('glhis'); if (b) b.click(); else if (all && typeof viewTargetsTeam === 'function') viewTargetsTeam(); else viewTargets(); });
+  rescue();
+  fill().catch(e => console.warn('h7 fill', e));
+}
+
+/* move important action cards (show-cause, proof retry, push banner) from the old home into ours */
+function rescue() {
+  let n = 0;
+  const t = setInterval(() => {
+    const al = document.getElementById('h7al'); if (!al || ++n > 12) return clearInterval(t);
+    ['hsc', 'hmr', 'pushban'].forEach(id => { const e = document.getElementById(id); if (e && e.parentElement !== al) al.appendChild(e); });
+  }, 600);
+}
+
+async function fill() {
+  const p = state.profile, all = boss(), today = todayDhaka(), nowIso = new Date().toISOString();
+  await loadPeople();
+  const people = Object.values(ui.people).filter(x => x.status === 'active' && !x.observer);
+  const ids = people.map(x => x.id);
+  const cnt = q => (all ? q : q.eq('assigned_to', p.id));
+  const since = dAdd(today, -6);
+  const [open, over, reps, att, sal, tbm, goals, glogs, tks, tg, tl] = await Promise.all([
+    cnt(sb.from('tasks').select('id', { count: 'exact', head: true }).neq('status', 'completed')),
+    cnt(sb.from('tasks').select('id', { count: 'exact', head: true }).not('status', 'in', '("completed","under_review")').lt('due_date', nowIso)),
+    sb.from('daily_reports').select('user_id').eq('report_date', today),
+    sb.from('attendance').select('user_id,check_in_at').eq('work_date', today),
+    sb.from('salah_logs').select('*').eq('log_date', typeof salahToday === 'function' ? salahToday() : today),
+    sb.from('messages').select('body,created_at,attachment_name').eq('conversation_id', TB_CONV).order('created_at', { ascending: false }).limit(1),
+    sb.from('yg_goals').select('*').eq('active', true).order('sort'),
+    sb.from('yg_goal_logs').select('metric,amount,day').gte('day', today.slice(0, 8) + '01'),
+    cnt(sb.from('tasks').select('assigned_to,due_date,status,completed_at').gte('due_date', since + 'T00:00:00+06:00').lte('due_date', today + 'T23:59:59+06:00').limit(2000)),
+    sb.from('yg_targets').select('id,user_id,daily').eq('active', true),
+    sb.from('yg_target_logs').select('user_id,target_id,log_date,value').gte('log_date', since)
+  ]);
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set('h7v1', BN(open.count || 0)); set('h7v2', BN(over.count || 0));
+  const repSet = new Set((reps.data || []).map(r => r.user_id));
+  const repPeople = people.filter(x => x.daily_report !== false);
+  const office = people.filter(x => x.work_mode === 'office');
+  const came = new Set((att.data || []).filter(r => r.check_in_at).map(r => r.user_id));
+  const sc = l => ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].filter(k => l && l[k]).length;
+  if (all) {
+    set('h7v3', BN(repPeople.filter(x => repSet.has(x.id)).length) + '/' + BN(repPeople.length));
+    set('h7v4', BN(office.filter(x => came.has(x.id)).length) + '/' + BN(office.length));
+    set('h7rps', BN(repPeople.filter(x => repSet.has(x.id)).length) + '/' + BN(repPeople.length) + ' জন জমা দিয়েছে');
+    const full = (sal.data || []).filter(l => ids.includes(l.user_id) && sc(l) === 5).length;
+    set('h7sls', BN(full) + '/' + BN(people.length) + ' জন পাঁচ ওয়াক্ত · শুধু রেকর্ড');
+  } else {
+    const mine = repSet.has(p.id);
+    set('h7v3', mine ? 'জমা ✓' : 'বাকি'); set('h7rps', mine ? 'আজকের রিপোর্ট জমা হয়েছে' : 'আজকের রিপোর্ট এখনো জমা হয়নি');
+    const t = document.getElementById('h7rpt'); if (t && !mine) { t.textContent = 'বাকি'; t.style.background = '#FEF3C7'; t.style.color = '#B45309'; }
+    set('h7v4', came.has(p.id) ? 'দিয়েছি ✓' : 'বাকি');
+    const ml = (sal.data || []).find(l => l.user_id === p.id);
+    set('h7sls', BN(sc(ml)) + '/৫ ওয়াক্ত · শুধু রেকর্ড');
+  }
+  /* meeting */
+  const h = new Date(Date.now() + 6 * 3600000).getUTCHours();
+  set('h7mtt', h < 14 ? 'Morning Meeting' : 'Night Meeting'); set('h7mts', h < 14 ? 'সকাল ৯:১৫' : 'সন্ধ্যা ৭:০০');
+  /* notifications badge */
+  try { const nb = document.getElementById('h7nb'), n = ui.nfUnread || 0; if (nb) { nb.hidden = !n; nb.textContent = n > 99 ? '99+' : n; } } catch (e) {}
+  /* team board */
+  try {
+    if (typeof refreshUnread === 'function') await refreshUnread();
+    const cv = (ui.convs || []).find(c => c.id === TB_CONV), un = cv ? Number(cv.unread) || 0 : 0;
+    const m = (tbm.data || [])[0], nn = document.getElementById('h7tbn');
+    if (nn) { nn.hidden = !un; nn.textContent = BN(un) + 'টা নতুন'; }
+    const body = m ? (m.attachment_name && /^call:/.test(m.attachment_name) ? '📞 Call' : (m.body || '📎 ফাইল')) : 'এখনো কোনো পোস্ট নেই';
+    set('h7tbl', String(body).split('\n')[0].slice(0, 80) + (un ? ' · অবশ্যই পড়ুন' : ''));
+  } catch (e) {}
+  /* mission */
+  const G = (goals.data || []), L = (glogs.data || []);
+  const main = G.filter(g => g.grp === 'main'), stages = [...new Set(G.filter(g => g.grp !== 'main').map(g => g.grp))].sort();
+  const ach = g => L.filter(l => l.metric === g.metric && (g.period === 'daily' ? l.day === today : l.day >= g.start_date && l.day <= g.end_date)).reduce((a, l) => a + Number(l.amount || 0), 0);
+  if (main.length) {
+    const end = main[0].end_date, mi = Number(end.slice(5, 7)) - 1, left = Math.max(0, Math.round((Date.parse(end + 'T23:59:59+06:00') - Date.now()) / 86400000));
+    const tot = main.filter(g => g.period !== 'daily'), pct = tot.length ? Math.round(tot.reduce((a, g) => a + Math.min(1, ach(g) / Number(g.target || 1)), 0) / tot.length * 100) : 0;
+    const cur = stages.find(k => G.some(g => g.grp === k && today >= g.start_date && today <= g.end_date));
+    set('h7mk', 'MISSION ' + EN_MON[mi].toUpperCase()); set('h7mh', 'Mission ' + EN_MON[mi]);
+    set('h7md', BN(left) + ' দিন বাকি');
+    set('h7mp', (cur ? 'Stage ' + BN(stages.indexOf(cur) + 1) + '/' + BN(stages.length) + ' · ' : '') + tot.slice(0, 3).map(g => g.label.replace(/^\S+\s/, '').replace(/\s*\(.*\)/, '') + ' ' + BN(g.target)).join(' · '));
+    set('h7rp', BN(pct) + '%'); const rg = document.getElementById('h7rg'); if (rg) rg.style.background = 'conic-gradient(#38BDF8 0 ' + pct + '%,rgba(255,255,255,.18) ' + pct + '% 100%)';
+    const ms = document.getElementById('h7ms');
+    if (ms) ms.innerHTML = main.map(g => {
+      const a = ach(g), t = Number(g.target || 0), pc = t ? Math.min(100, a / t * 100) : 0, ph = MPHOTO[g.metric] || [null, '🎯'];
+      const fmt = v => g.unit === '৳' ? '৳' + BN(v) : BN(v);
+      return '<div class="h7m"><div class="ph">' + (ph[0] ? '<img src="' + UNS(ph[0]) + '" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(\'' + ph[1] + '\'))">' : ph[1]) + '</div><div class="mb"><div class="l"><b>' + esc(g.label.replace(/^\S+\s/, '')) + '</b><span>' + fmt(a) + ' / ' + fmt(t) + '</span></div><div class="h7bar"><i style="width:' + Math.max(pc, 2).toFixed(1) + '%;background:' + (pc >= 100 ? '#16A34A' : (MCOL[g.metric] || '#2563EB')) + '"></i></div></div></div>';
+    }).join('');
+  } else {
+    set('h7md', 'টার্গেট সেট করা নেই'); set('h7mp', ''); const ms = document.getElementById('h7ms'); if (ms) ms.innerHTML = '<div class="empty">এই মাসের টার্গেট এখনো সেট করা হয়নি</div>';
+  }
+  /* 7-day chart */
+  const days = [...Array(7)].map((_, i) => dAdd(today, i - 6));
+  const T = tks.data || [], TG = (tg.data || []).filter(t => Number(t.daily) > 0 && (all ? ids.includes(t.user_id) : t.user_id === p.id)), TL = tl.data || [];
+  const onTime = (rows) => { const due = rows.filter(t => Date.parse(t.due_date) <= Date.now()); if (!due.length) return null; return Math.round(due.filter(t => t.status === 'completed' && t.completed_at && Date.parse(t.completed_at) <= Date.parse(t.due_date) + 60000).length / due.length * 100); };
+  const tgtPct = (d, uids) => { const tt = TG.filter(t => uids.includes(t.user_id)); if (!tt.length || new Date(d + 'T00:00:00Z').getUTCDay() === 5) return null; return Math.round(tt.reduce((a, t) => { const l = TL.find(x => x.target_id === t.id && x.log_date === d); return a + Math.min(1, (l ? Number(l.value) : 0) / Number(t.daily)); }, 0) / tt.length * 100); };
+  const uids = all ? ids : [p.id];
+  const series = days.map(d => ({ d, task: onTime(T.filter(t => bdDate(t.due_date) === d && uids.includes(t.assigned_to))), tgt: tgtPct(d, uids) }));
+  const W = 340, X0 = 34, X1 = 330, Y0 = 20, Y1 = 125, xs = i => X0 + (X1 - X0) * i / 6, ys = v => Y1 - (Y1 - Y0) * v / 100;
+  const bars = series.map((s, i) => s.task == null ? '' : '<rect x="' + (xs(i) - 7) + '" y="' + ys(s.task) + '" width="14" height="' + (Y1 - ys(s.task)) + '" rx="4" fill="' + (i === 6 ? '#2563EB' : '#BFDBFE') + '"/>').join('');
+  const pts = series.map((s, i) => s.tgt == null ? null : [xs(i), ys(s.tgt)]).filter(Boolean);
+  const line = pts.length > 1 ? '<path d="' + pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ') + '" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' + pts.map(q => '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="3.2" fill="#fff" stroke="#10B981" stroke-width="2"/>').join('') : '';
+  const grid = [100, 75, 50, 25, 0].map(v => '<line x1="' + X0 + '" y1="' + ys(v) + '" x2="' + (X1 + 8) + '" y2="' + ys(v) + '" stroke="#EEF2F7" stroke-width="1"/><text x="0" y="' + (ys(v) + 3) + '" font-size="9" fill="#94A3B8">' + BN(v) + '%</text>').join('');
+  const labs = days.map((d, i) => '<text x="' + (xs(i) - 9) + '" y="146" font-size="9.5" fill="#64748B">' + BNDS[new Date(d + 'T00:00:00Z').getUTCDay()] + '</text>').join('');
+  const avg = a => { const v = a.filter(x => x != null); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; };
+  const per = (all ? people.filter(x => TG.some(t => t.user_id === x.id) || T.some(t => t.assigned_to === x.id)) : [p]).map(u => {
+    const a = onTime(T.filter(t => t.assigned_to === u.id)), b = avg(days.map(d => tgtPct(d, [u.id]))); const v = avg([a, b]);
+    return { n: (u.full_name || '').split(' ').filter(w => !/^md\.?$/i.test(w))[0] || u.full_name, v, a, b };
+  }).slice(0, 6);
+  const ch = document.getElementById('h7ch');
+  if (ch) ch.innerHTML = '<svg viewBox="0 0 ' + W + ' 150" style="width:100%;height:150px;stroke-width:0;font-family:Inter,\'Noto Sans Bengali\',sans-serif">' + grid + bars + line + labs + '</svg>'
+    + '<div style="display:flex;gap:14px;font-size:11.5px;color:#475569;margin-top:6px;flex-wrap:wrap"><span><i class="h7lg" style="background:#93C5FD"></i>সময়মতো টাস্ক</span><span><i class="h7lg" style="background:#10B981"></i>দৈনিক টার্গেট অর্জন</span></div>'
+    + (per.length ? '<div style="display:grid;grid-template-columns:repeat(' + Math.min(3, per.length) + ',minmax(0,1fr));gap:8px;margin-top:12px">' + per.map(x => '<div class="h7mini"><small>' + esc(x.n) + '</small><b style="color:' + (x.v == null ? '#94A3B8' : x.v >= 70 ? '#059669' : x.v >= 40 ? '#D97706' : '#DC2626') + '">' + (x.v == null ? '—' : BN(x.v) + '%') + '</b></div>').join('') + '</div>' : '')
+    + '<div class="mut" style="font-size:11px;margin-top:8px">শতাংশ = সময়মতো শেষ হওয়া টাস্ক ও দৈনিক টার্গেটের গড় (শুক্রবার বাদ)</div>';
+}
+
+/* bottom bar: cleaner Menu icon */
+function patchMenuIcon() {
+  document.querySelectorAll('.tabbar .tb[data-t="menu"] .ti').forEach(ti => { if (ti.dataset.h7) return; ti.dataset.h7 = '1'; ti.classList.add('lk'); ti.innerHTML = SV.menu; ti.style.filter = 'none'; ti.style.opacity = '1'; });
+}
+const _frameH7 = frame;
+frame = function () { const r = _frameH7.apply(this, arguments); setTimeout(patchMenuIcon, 30); setTimeout(patchMenuIcon, 600); return r; };
+
+const _vhH7 = viewHome;
+viewHome = async function () {
+  const r = _vhH7.apply(this, arguments);
+  setTimeout(build, 60);
+  setTimeout(patchMenuIcon, 400);
+  return r;
+};
+if (typeof ui !== 'undefined' && ui.tab === 'home' && document.querySelector('.view')) setTimeout(build, 300);
+setTimeout(patchMenuIcon, 800);
+}
