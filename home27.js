@@ -230,7 +230,7 @@ async function fill() {
   const h = new Date(Date.now() + 6 * 3600000).getUTCHours();
   set('h7mtt', h < 14 ? 'Morning Meeting' : 'Night Meeting'); set('h7mts', h < 14 ? 'সকাল ৯:১৫' : 'সন্ধ্যা ৭:০০');
   /* notifications badge */
-  try { const nb = document.getElementById('h7nb'), n = ui.nfUnread || 0; if (nb) { nb.hidden = !n; nb.textContent = n > 99 ? '99+' : n; } } catch (e) {}
+  try { urgentBadge(); } catch (e) {}
   /* team board */
   try {
     if (typeof refreshUnread === 'function') await refreshUnread();
@@ -364,6 +364,82 @@ async function approvalBadge() {
   if (!count) { if (c) c.remove(); return; }
   if (!c) { al.insertAdjacentHTML('afterbegin', '<button class="h7card h7tb" id="h7ap" style="border-color:#93C5FD;background:linear-gradient(90deg,#EFF6FF,#fff)"><div class="h7tbi" style="background:linear-gradient(145deg,#BFDBFE,#93C5FD)">⏳</div><div style="flex:1;min-width:0"><div class="tt"><b>টার্গেট অনুমোদন</b><span class="h7nw" id="h7apn"></span></div><small>অনুমোদন দিলে তবেই টার্গেট বোর্ডে যোগ হবে</small></div><span class="h7rd" style="background:#2563EB">দেখুন</span></button>'); c = document.getElementById('h7ap'); c.onclick = approvalSheet; }
   const n = document.getElementById('h7apn'); if (n) n.textContent = BN(count) + 'টা';
+}
+
+
+/* ---------- notifications by category ---------- */
+const NFC = [
+  ['all', '🗂️', 'সব'],
+  ['apr', '🔴', 'অনুমোদন দরকার'],
+  ['dis', '⚠️', 'শৃঙ্খলা ও প্রুফ'],
+  ['task', '✅', 'টাস্ক'],
+  ['rep', '📝', 'রিপোর্ট'],
+  ['crm', '📊', 'CRM ও লিড'],
+  ['msg', '💬', 'মেসেজ'],
+  ['oth', '📢', 'নোটিশ ও অন্যান্য']
+];
+const TAGCAT = {
+  apr: ['pm', 'pmd', 'scadm', 'ap', 'par', 'wr', 'gap', 'pcr', 'job', 'leave'],
+  dis: ['discipline', 'disc', 'dup', 'proof', 'rej', 'pa', 'pad', 'apd', 'sc', 'sci', 'scm', 'scod', 'scr', 'scrt', 'scty', 'scw', 'mr', 'pause', 'lunch', 'pl'],
+  task: ['task', 'done', 'late', 'tdo', 'tdl', 'odr', 'od', 'due', 'item', 'pchk', 'ourgroups', 'pcn', 'decplan', 'react'],
+  rep: ['rn', 'wkr', 'wrs', 'target', 'makeup', 'rep'],
+  crm: ['crm', 'lead'],
+  msg: ['chat', 'grp', 'mention', 'call']
+};
+function nfCat(n) {
+  const k = n.kind || '', tp = String(n.tag || '').split('-')[0];
+  if (k === 'leave' || k === 'job') return 'apr';
+  if (k === 'crm') return 'crm';
+  if (k === 'group' || k === 'message') return 'msg';
+  if (k === 'notice' || k === 'award' || k === 'attendance') return 'oth';
+  for (const c in TAGCAT) if (TAGCAT[c].includes(tp)) { if (c === 'task' && tp === 'leave') continue; return c; }
+  if (k === 'task' || k === 'deadline') return 'task';
+  return 'oth';
+}
+const URGENT = ['apr', 'dis'];
+let nfTab = 'apr';
+async function viewNotif27() {
+  frame('<div class="top"><h1>নোটিফিকেশন</h1></div><div class="pad" style="padding-top:6px"><div id="nfc" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none"></div><div class="nf-bar" style="margin-top:6px"><button class="nf-mark" id="nf-all">✓ এই ক্যাটাগরি পড়া হয়েছে</button></div><div id="nfl"><div class="cen"><div class="spin dark"></div></div></div></div>');
+  const uid = state.profile.id;
+  const { data, error } = await sb.from('yg_notifications').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(400);
+  const el = document.getElementById('nfl'); if (!el) return;
+  if (error) { el.innerHTML = '<div class="msg err">' + esc(friendlyError(error)) + '</div>'; return; }
+  const list = (data || []).map(n => Object.assign(n, { _c: nfCat(n) }));
+  const unread = c => list.filter(n => !n.read_at && (c === 'all' || n._c === c)).length;
+  if (!list.some(n => n._c === nfTab && !n.read_at) && nfTab !== 'all') { const f = NFC.find(([c]) => c !== 'all' && unread(c)); nfTab = f ? f[0] : nfTab; }
+  const chips = () => { document.getElementById('nfc').innerHTML = NFC.map(([c, ic, l]) => { const u = unread(c); return '<button class="chip ' + (nfTab === c ? 'on' : '') + '" data-nc="' + c + '" style="white-space:nowrap;flex:none' + (URGENT.includes(c) && u ? ';border:1.5px solid #ef4444' : '') + '">' + ic + ' ' + l + (u ? ' <b style="background:' + (URGENT.includes(c) ? '#ef4444' : '#94a3b8') + ';color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px">' + (u > 99 ? '99+' : u) + '</b>' : '') + '</button>'; }).join(''); document.querySelectorAll('[data-nc]').forEach(b => b.onclick = () => { nfTab = b.dataset.nc; chips(); render(); }); };
+  const render = () => {
+    const L = list.filter(n => nfTab === 'all' || n._c === nfTab).slice(0, 120);
+    if (!L.length) { el.innerHTML = '<div class="empty">এই ক্যাটাগরিতে কোনো নোটিফিকেশন নেই</div>'; return; }
+    el.innerHTML = L.map(n => { const title = n.kind === 'group' ? n.title + ' গ্রুপে ' + n.cnt + 'টা নতুন মেসেজ' : n.title; const ic = (NFC.find(x => x[0] === n._c) || [0, '🔔'])[1]; return '<button class="nf-it ' + (n.read_at ? '' : 'new') + '" data-id="' + n.id + '"><span class="nf-ic">' + ic + '</span><span class="nf-tx"><b>' + esc(title || '') + '</b>' + (n.body ? '<span>' + esc(n.body) + '</span>' : '') + '<small>' + (typeof nfAgo === 'function' ? nfAgo(n.created_at) : '') + '</small></span>' + (n.read_at ? '' : '<span class="nf-dot"></span>') + '</button>'; }).join('');
+    el.querySelectorAll('.nf-it').forEach(b => b.onclick = () => {
+      const n = list.find(x => String(x.id) === b.dataset.id); if (!n) return;
+      if (!n.read_at) { n.read_at = new Date().toISOString(); sb.from('yg_notifications').update({ read_at: n.read_at }).eq('id', n.id).then(() => {}); }
+      const u = new URL(n.url || './', location.href);
+      if (n.kind === 'award' && u.searchParams.get('aw') && window.ygSpotlight) return ygSpotlight(u.searchParams.get('aw'));
+      if (u.searchParams.has('gap')) return approvalSheet();
+      if ([...u.searchParams.keys()].length) return handleDeepLink(u.href);
+      if (window.ygRouteNotif) return window.ygRouteNotif(n.tag, n.title, n.kind, n.body);
+      if (n.kind === 'notice') return go('notices');
+      go('home');
+    });
+  };
+  chips(); render();
+  document.getElementById('nf-all').onclick = async () => {
+    const ids = list.filter(n => !n.read_at && (nfTab === 'all' || n._c === nfTab)).map(n => n.id); if (!ids.length) return;
+    const now = new Date().toISOString();
+    for (let i = 0; i < ids.length; i += 100) await sb.from('yg_notifications').update({ read_at: now }).in('id', ids.slice(i, i + 100));
+    list.forEach(n => { if (ids.includes(n.id)) n.read_at = now; }); chips(); render();
+  };
+  if (list.some(n => !n.seen_at)) await sb.from('yg_notifications').update({ seen_at: new Date().toISOString() }).eq('user_id', uid).is('seen_at', null);
+  ui.nfUnread = 0; const bd = document.querySelector('.tb[data-t="notif"] .bd'); if (bd) bd.hidden = true;
+}
+viewNotif = viewNotif27;
+async function urgentBadge() {
+  const nb = document.getElementById('h7nb'); if (!nb) return;
+  const { data } = await sb.from('yg_notifications').select('kind,tag').eq('user_id', state.profile.id).is('read_at', null).order('created_at', { ascending: false }).limit(400);
+  const n = (data || []).filter(x => URGENT.includes(nfCat(x))).length;
+  nb.hidden = !n; nb.textContent = n > 99 ? '99+' : n;
 }
 
 /* bottom bar: cleaner Menu icon */
