@@ -171,6 +171,8 @@ async function build() {
   on('h7mr', () => { const b = document.getElementById('glhis'); if (b) b.click(); else if (all && typeof viewTargetsTeam === 'function') viewTargetsTeam(); else viewTargets(); });
   rescue();
   fill().catch(e => console.warn('h7 fill', e));
+  setTimeout(approvalBadge, 900);
+  if (/[?&]gap=1/.test(location.search) && !window._h7gap) { window._h7gap = 1; setTimeout(approvalSheet, 1200); }
 }
 
 /* move important action cards (show-cause, proof retry, push banner) from the old home into ours */
@@ -337,6 +339,32 @@ function patchAdmin() {
 }
 const _vaH7 = viewAdmin;
 viewAdmin = async function () { const r = _vaH7.apply(this, arguments); [80, 400, 1200].forEach(t => setTimeout(patchAdmin, t)); return r; };
+
+
+/* ---------- target approvals (management) ---------- */
+const MLAB = { ticket: '✈️ এয়ার টিকিট', visa: '🛂 ভিসা', student: '🎓 স্টুডেন্ট', website: '🌐 ওয়েবসাইট', hisab: '🧾 Yaqeen Hisab সাইনআপ', pakulla: '🏪 দোকানের সেল' };
+async function approvalSheet() {
+  await loadPeople();
+  const { data, error } = await sb.from('yg_goal_pending').select('*').order('created_at', { ascending: true }).limit(200);
+  if (error) return toast(friendlyError(error));
+  const L = data || [];
+  sheet('<h3>⏳ টার্গেট অনুমোদন (' + BN(L.length) + ')</h3><p class="mut" style="font-size:12.5px">অনুমোদন দিলে তবেই টার্গেট বোর্ডে যোগ হবে।</p>'
+    + (L.length ? L.map(g => '<div class="card" data-g="' + g.id + '" style="margin-top:8px;padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13.5px">' + esc((ui.people[g.user_id] || {}).full_name || 'সদস্য') + '</b><span class="mut" style="font-size:12px">' + esc(g.day) + '</span></div><div style="font-size:14px;margin-top:4px">' + (MLAB[g.metric] || esc(g.metric)) + ': <b>' + (g.metric === 'pakulla' ? '৳' : '') + BN(g.amount) + '</b></div><div class="two" style="margin-top:8px"><button class="btn" data-ok="' + g.id + '" style="margin:0;padding:8px">✅ অনুমোদন</button><button class="btn ghost" data-no="' + g.id + '" style="margin:0;padding:8px;color:#dc2626">❌ বাতিল</button></div></div>').join('') : '<div class="empty">🎉 অনুমোদনের অপেক্ষায় কিছু নেই</div>'), (el) => {
+    const act = async (id, ok, b) => { b.disabled = true; const { error: e } = await sb.rpc('yg_goal_decide', { p_id: id, p_ok: ok }); if (e) { b.disabled = false; return toast(friendlyError(e)); } const c = el.querySelector('[data-g="' + id + '"]'); if (c) c.remove(); toast(ok ? 'অনুমোদিত ✓ বোর্ডে যোগ হলো' : 'বাতিল করা হয়েছে'); approvalBadge(); };
+    el.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => act(b.dataset.ok, true, b));
+    el.querySelectorAll('[data-no]').forEach(b => b.onclick = () => act(b.dataset.no, false, b));
+  });
+}
+window.ygApprovals = approvalSheet;
+async function approvalBadge() {
+  if (!(typeof isAdmin === 'function' && isAdmin())) return;
+  const al = document.getElementById('h7al'); if (!al) return;
+  const { count } = await sb.from('yg_goal_pending').select('id', { count: 'exact', head: true });
+  let c = document.getElementById('h7ap');
+  if (!count) { if (c) c.remove(); return; }
+  if (!c) { al.insertAdjacentHTML('afterbegin', '<button class="h7card h7tb" id="h7ap" style="border-color:#93C5FD;background:linear-gradient(90deg,#EFF6FF,#fff)"><div class="h7tbi" style="background:linear-gradient(145deg,#BFDBFE,#93C5FD)">⏳</div><div style="flex:1;min-width:0"><div class="tt"><b>টার্গেট অনুমোদন</b><span class="h7nw" id="h7apn"></span></div><small>অনুমোদন দিলে তবেই টার্গেট বোর্ডে যোগ হবে</small></div><span class="h7rd" style="background:#2563EB">দেখুন</span></button>'); c = document.getElementById('h7ap'); c.onclick = approvalSheet; }
+  const n = document.getElementById('h7apn'); if (n) n.textContent = BN(count) + 'টা';
+}
 
 /* bottom bar: cleaner Menu icon */
 function patchMenuIcon() {
