@@ -28,6 +28,9 @@ const SV = {
 };
 const CSS = `<style id="h7css">
 #lkbg,#lkfx{display:none!important}
+.tile,#mgwrap .mg,.x-t,.x-card,.x-box,.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.tile,#mgwrap .mg{background:#fff!important}
+.tile .ic.lkm::after,.qi .qic.lk::after{display:none!important}
 html,body{background:#F4F6FA!important}
 .a-float,.a-ring,.a-pulse,.a-spin,.a-grow,.a-wave,.x-oic,.qi .qic.lk,.tile .ic,[class*="lk-sq"]{animation:none!important}
 .view.h7on>*:not(#h7){display:none!important}
@@ -46,7 +49,7 @@ html,body{background:#F4F6FA!important}
 .h7w{padding:0 14px;margin-top:-46px}
 .h7stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .h7st{border-radius:16px;padding:13px 14px;color:#fff;position:relative;overflow:hidden;box-shadow:0 6px 16px rgba(15,23,42,.10);text-align:left;font:inherit;border:0;cursor:pointer}
-.h7st small{font-size:12px;opacity:.92}.h7st b{display:block;font-size:22px;font-weight:800;margin-top:4px}
+.h7st small{display:block;font-size:12px;opacity:.92;padding-right:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h7st b{display:block;font-size:22px;font-weight:800;margin-top:4px}
 .h7st span{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
 .h7st span svg{width:16px!important;height:16px!important}
 .h7st:active,.h7t:active,.h7tb:active,.h7ban:active,.h7row:active{transform:scale(.98)}
@@ -122,7 +125,7 @@ async function build() {
     + '<div class="h7hi"><p>আসসালামু আলাইকুম,</p><h1>' + esc(p.full_name) + '</h1><div class="ds">' + BND[dt.getDay()] + ', ' + BN(dt.getDate()) + ' ' + BNM[dt.getMonth()] + ' ' + BN(dt.getFullYear()).replace(/,/g, '') + (desig ? ' · ' + esc(desig) : '') + '</div></div></div>'
     + '<div class="h7w">'
     + '<div class="h7stats">'
-    + '<button class="h7st s1" id="h7s1"><small>' + (all ? 'চলমান টাস্ক (টিম)' : 'আমার চলমান টাস্ক') + '</small><b id="h7v1">–</b><span>' + SV.task + '</span></button>'
+    + '<button class="h7st s1" id="h7s1"><small>' + 'চলমান টাস্ক' + '</small><b id="h7v1">–</b><span>' + SV.task + '</span></button>'
     + '<button class="h7st s2" id="h7s2"><small>সময় পার হয়েছে</small><b id="h7v2">–</b><span>' + SV.clock + '</span></button>'
     + '<button class="h7st s3" id="h7s3"><small>আজকের রিপোর্ট</small><b id="h7v3">–</b><span>' + SV.doc + '</span></button>'
     + '<button class="h7st s4" id="h7s4"><small>আজকের হাজিরা</small><b id="h7v4">–</b><span>' + SV.user + '</span></button></div>'
@@ -349,6 +352,7 @@ viewHome = async function () {
   setTimeout(patchMenuIcon, 400);
   return r;
 };
+css();
 if (typeof ui !== 'undefined' && ui.tab === 'home' && document.querySelector('.view')) setTimeout(build, 300);
 setTimeout(patchMenuIcon, 800);
 }
