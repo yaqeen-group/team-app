@@ -157,14 +157,14 @@ function uniForm(u) {
   };
 })();
 
-/* home Quick Access: University tile in place of "More" (See All → still opens the full menu) */
+/* home Quick Access: University tile before "More" */
 (function () {
   function put() {
     const g = document.getElementById('xqg'); if (!g || document.getElementById('xq-un')) return !!g;
     const mo = document.getElementById('xq-mo');
     const ic = '<span style="width:54px;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,#DBEAFE,#C7D2FE)">🎓</span>';
     const html = '<button class="x-t x-tap" id="xq-un">' + ic + '<span class="l">University</span></button>';
-    if (mo) { mo.insertAdjacentHTML('beforebegin', html); mo.style.display = 'none'; } else g.insertAdjacentHTML('beforeend', html);
+    if (mo) mo.insertAdjacentHTML('beforebegin', html); else g.insertAdjacentHTML('beforeend', html);
     document.getElementById('xq-un').onclick = () => viewUnis();
     return true;
   }

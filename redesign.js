@@ -164,7 +164,6 @@ function homeBuild() {
         ['xq-no', 'Notices', oq(/Notices/) || I('megaphone', '#F97316', '#FDBA74'), () => go('notices')],
         ['xq-tk', 'Tasks', oq(/Tasks/) || I('check-square', '#2563EB', '#60A5FA'), () => go('tasks')],
         ['xq-cr', 'CRM', oq(/CRM/) || I('chart-bar', '#E11D48', '#FB7185'), () => go('crm')],
-        ['xq-gp', 'ChatGPT', oq(/gptq/) || I('sparkle', '#10A37F', '#34D399'), () => { const o = find(/gptq/); o ? o.click() : window.open('https://chatgpt.com/', '_blank'); }],
         ['xq-gg', 'Google', oq(/ggq/) || I('sparkle', '#4285F4', '#34A853'), () => { const o = find(/ggq/); o && o.click(); }],
         ['xq-fb', 'Facebook', oq(/fbq/) || I('facebook-logo', '#1877F2', '#3B82F6'), () => { const o = find(/fbq/); o && o.click(); }],
         ['xq-mo', 'More', GI('🧩', '#E9D5FF', '#C4B5FD', 'wave'), () => go('menu')]
