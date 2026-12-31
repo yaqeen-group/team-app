@@ -411,7 +411,8 @@ async function viewNotif27(cat) {
   const el = document.getElementById('nfl'); if (!el) return;
   if (error) { el.innerHTML = '<div class="msg err">' + esc(friendlyError(error)) + '</div>'; return; }
   const list = (data || []).map(n => Object.assign(n, { _c: nfCat(n) }));
-  const unread = c => list.filter(n => !n.read_at && (c === 'all' || n._c === c)).length;
+  const wk = Date.now() - 7 * 86400000, fresh = n => !n.read_at && Date.parse(n.created_at) > wk;
+  const unread = c => list.filter(n => fresh(n) && (c === 'all' || n._c === c)).length;
   const latest = c => (list.find(n => (c === 'all' || n._c === c) && !n.read_at) || list.find(n => c === 'all' || n._c === c) || {}).title || 'নতুন কিছু নেই';
   if (!inList) {
     const ICS = { apr: '<svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>', dis: '<svg viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>' };
@@ -438,9 +439,13 @@ async function viewNotif27(cat) {
     }
     const ma = document.getElementById('nf-all');
     if (ma) ma.onclick = async () => {
-      const ids = list.filter(n => !n.read_at && (cat === 'all' || n._c === cat)).map(n => n.id); if (!ids.length) return;
       const now = new Date().toISOString();
-      for (let i = 0; i < ids.length; i += 100) await sb.from('yg_notifications').update({ read_at: now }).in('id', ids.slice(i, i + 100));
+      if (cat === 'all') await sb.from('yg_notifications').update({ read_at: now }).eq('user_id', uid).is('read_at', null);
+      else {
+        const { data: un } = await sb.from('yg_notifications').select('id,kind,tag').eq('user_id', uid).is('read_at', null).limit(3000);
+        const ids = (un || []).filter(n => nfCat(n) === cat).map(n => n.id);
+        for (let i = 0; i < ids.length; i += 100) await sb.from('yg_notifications').update({ read_at: now }).in('id', ids.slice(i, i + 100));
+      }
       viewNotif27(boss2 ? cat : undefined);
     };
   }
@@ -450,7 +455,7 @@ async function viewNotif27(cat) {
 viewNotif = function () { return viewNotif27(); };
 async function urgentBadge() {
   const nb = document.getElementById('h7nb'); if (!nb) return;
-  const { data } = await sb.from('yg_notifications').select('kind,tag').eq('user_id', state.profile.id).is('read_at', null).order('created_at', { ascending: false }).limit(400);
+  const { data } = await sb.from('yg_notifications').select('kind,tag').eq('user_id', state.profile.id).is('read_at', null).gte('created_at', new Date(Date.now() - 7 * 86400000).toISOString()).order('created_at', { ascending: false }).limit(400);
   const n = (data || []).filter(x => URGENT.includes(nfCat(x))).length;
   nb.hidden = !n; nb.textContent = n > 99 ? '99+' : n;
 }
