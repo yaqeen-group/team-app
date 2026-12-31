@@ -397,44 +397,56 @@ function nfCat(n) {
   return 'oth';
 }
 const URGENT = ['apr', 'dis'];
-let nfTab = 'apr';
-async function viewNotif27() {
-  frame('<div class="top"><h1>নোটিফিকেশন</h1></div><div class="pad" style="padding-top:6px"><div id="nfc" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none"></div><div class="nf-bar" style="margin-top:6px"><button class="nf-mark" id="nf-all">✓ এই ক্যাটাগরি পড়া হয়েছে</button></div><div id="nfl"><div class="cen"><div class="spin dark"></div></div></div></div>');
+const NFD = { apr: ['জরুরি — দেখে সিদ্ধান্ত দিন', 'g1'], dis: ['ভুল প্রুফ, পয়েন্ট, শোকজ', 'g2'], task: ['জমা, সম্পন্ন, সময় পার', '#DCFCE7'], rep: ['ডেইলি ও সাপ্তাহিক', '#E0F2FE'], crm: ['নতুন লিড, ফলো-আপ', '#EDE9FE'], msg: ['চ্যাট, ট্যাগ, কল', '#FCE7F3'], oth: ['নোটিশ, হাজিরা, পুরস্কার', '#FEF3C7'], all: ['একসাথে দেখুন', '#F1F5F9'] };
+const NFCSS = '<style id="nfcss">.nfd-urg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nfd-c{border-radius:16px;padding:12px 13px;color:#fff;position:relative;box-shadow:0 6px 16px rgba(15,23,42,.10);min-height:96px;text-align:left;font:inherit;border:0;width:100%}.nfd-c small{font-size:12px;opacity:.92;display:block;padding-right:36px}.nfd-c b{display:block;font-size:24px;font-weight:800;margin-top:4px}.nfd-c em{font-style:normal;font-size:11px;opacity:.88;display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nfd-c span{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:17px}.nfd-c.g1{background:linear-gradient(135deg,#DC2626,#F43F5E)}.nfd-c.g2{background:linear-gradient(135deg,#D97706,#F59E0B)}.nfd-sec{font-size:14px;font-weight:700;margin:18px 2px 10px}.nfd-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nfd-t{background:#fff;border:1px solid #E8ECF3;border-radius:16px;padding:12px 10px;display:flex;gap:9px;align-items:center;box-shadow:0 2px 8px rgba(15,23,42,.04);text-align:left;font:inherit;width:100%;position:relative}.nfd-t i{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;font-style:normal;flex:none}.nfd-t div{min-width:0;flex:1}.nfd-t b{display:block;font-size:13px}.nfd-t small{font-size:11px;color:#64748B;display:block;line-height:1.35}.nfd-t .n{position:absolute;top:8px;right:8px;font-size:10.5px;font-weight:700;background:#E2E8F0;color:#334155;border-radius:9px;padding:1px 7px}</style>';
+async function viewNotif27(cat) {
+  const boss2 = boss();
+  if (!document.getElementById('nfcss')) document.head.insertAdjacentHTML('beforeend', NFCSS);
+  const lbl = c => (NFC.find(x => x[0] === c) || [0, '🔔', 'নোটিফিকেশন']);
+  const inList = boss2 ? !!cat : true; cat = boss2 ? cat : 'all';
+  frame('<div class="top">' + (inList && boss2 ? '<button class="back" id="nfbk">←</button>' : '') + '<h1>' + (inList && boss2 ? lbl(cat)[1] + ' ' + lbl(cat)[2] : 'নোটিফিকেশন') + '</h1></div><div class="pad" style="padding-top:6px">' + (inList ? '<div class="nf-bar"><button class="nf-mark" id="nf-all">✓ সব পড়া হয়েছে</button></div>' : '') + '<div id="nfl"><div class="cen"><div class="spin dark"></div></div></div></div>');
+  const bk = document.getElementById('nfbk'); if (bk) bk.onclick = () => viewNotif27();
   const uid = state.profile.id;
   const { data, error } = await sb.from('yg_notifications').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(400);
   const el = document.getElementById('nfl'); if (!el) return;
   if (error) { el.innerHTML = '<div class="msg err">' + esc(friendlyError(error)) + '</div>'; return; }
   const list = (data || []).map(n => Object.assign(n, { _c: nfCat(n) }));
   const unread = c => list.filter(n => !n.read_at && (c === 'all' || n._c === c)).length;
-  if (!list.some(n => n._c === nfTab && !n.read_at) && nfTab !== 'all') { const f = NFC.find(([c]) => c !== 'all' && unread(c)); nfTab = f ? f[0] : nfTab; }
-  const chips = () => { document.getElementById('nfc').innerHTML = NFC.map(([c, ic, l]) => { const u = unread(c); return '<button class="chip ' + (nfTab === c ? 'on' : '') + '" data-nc="' + c + '" style="white-space:nowrap;flex:none' + (URGENT.includes(c) && u ? ';border:1.5px solid #ef4444' : '') + '">' + ic + ' ' + l + (u ? ' <b style="background:' + (URGENT.includes(c) ? '#ef4444' : '#94a3b8') + ';color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px">' + (u > 99 ? '99+' : u) + '</b>' : '') + '</button>'; }).join(''); document.querySelectorAll('[data-nc]').forEach(b => b.onclick = () => { nfTab = b.dataset.nc; chips(); render(); }); };
-  const render = () => {
-    const L = list.filter(n => nfTab === 'all' || n._c === nfTab).slice(0, 120);
-    if (!L.length) { el.innerHTML = '<div class="empty">এই ক্যাটাগরিতে কোনো নোটিফিকেশন নেই</div>'; return; }
-    el.innerHTML = L.map(n => { const title = n.kind === 'group' ? n.title + ' গ্রুপে ' + n.cnt + 'টা নতুন মেসেজ' : n.title; const ic = (NFC.find(x => x[0] === n._c) || [0, '🔔'])[1]; return '<button class="nf-it ' + (n.read_at ? '' : 'new') + '" data-id="' + n.id + '"><span class="nf-ic">' + ic + '</span><span class="nf-tx"><b>' + esc(title || '') + '</b>' + (n.body ? '<span>' + esc(n.body) + '</span>' : '') + '<small>' + (typeof nfAgo === 'function' ? nfAgo(n.created_at) : '') + '</small></span>' + (n.read_at ? '' : '<span class="nf-dot"></span>') + '</button>'; }).join('');
-    el.querySelectorAll('.nf-it').forEach(b => b.onclick = () => {
-      const n = list.find(x => String(x.id) === b.dataset.id); if (!n) return;
-      if (!n.read_at) { n.read_at = new Date().toISOString(); sb.from('yg_notifications').update({ read_at: n.read_at }).eq('id', n.id).then(() => {}); }
-      const u = new URL(n.url || './', location.href);
-      if (n.kind === 'award' && u.searchParams.get('aw') && window.ygSpotlight) return ygSpotlight(u.searchParams.get('aw'));
-      if (u.searchParams.has('gap')) return approvalSheet();
-      if ([...u.searchParams.keys()].length) return handleDeepLink(u.href);
-      if (window.ygRouteNotif) return window.ygRouteNotif(n.tag, n.title, n.kind, n.body);
-      if (n.kind === 'notice') return go('notices');
-      go('home');
-    });
-  };
-  chips(); render();
-  document.getElementById('nf-all').onclick = async () => {
-    const ids = list.filter(n => !n.read_at && (nfTab === 'all' || n._c === nfTab)).map(n => n.id); if (!ids.length) return;
-    const now = new Date().toISOString();
-    for (let i = 0; i < ids.length; i += 100) await sb.from('yg_notifications').update({ read_at: now }).in('id', ids.slice(i, i + 100));
-    list.forEach(n => { if (ids.includes(n.id)) n.read_at = now; }); chips(); render();
-  };
+  const latest = c => (list.find(n => (c === 'all' || n._c === c) && !n.read_at) || list.find(n => c === 'all' || n._c === c) || {}).title || 'নতুন কিছু নেই';
+  if (!inList) {
+    const big = c => '<button class="nfd-c ' + NFD[c][1] + '" data-nc="' + c + '"><small>' + lbl(c)[2] + '</small><b>' + BN(unread(c)) + '</b><em>' + esc(latest(c)) + '</em><span>' + lbl(c)[1] + '</span></button>';
+    const small = c => { const u = unread(c); return '<button class="nfd-t" data-nc="' + c + '"><i style="background:' + NFD[c][1] + '">' + lbl(c)[1] + '</i><div><b>' + lbl(c)[2] + '</b><small>' + NFD[c][0] + '</small></div>' + (u ? '<span class="n">' + (u > 99 ? '৯৯+' : BN(u)) + '</span>' : '') + '</button>'; };
+    el.innerHTML = '<div class="nfd-urg">' + big('apr') + big('dis') + '</div><div class="nfd-sec">অন্যান্য ক্যাটাগরি</div><div class="nfd-g">' + ['task', 'rep', 'crm', 'msg', 'oth', 'all'].map(small).join('') + '</div>';
+    el.querySelectorAll('[data-nc]').forEach(b => b.onclick = () => viewNotif27(b.dataset.nc));
+  } else {
+    const L = list.filter(n => cat === 'all' || n._c === cat).slice(0, 150);
+    if (!L.length) el.innerHTML = '<div class="empty">এখানে কোনো নোটিফিকেশন নেই</div>';
+    else {
+      el.innerHTML = L.map(n => { const title = n.kind === 'group' ? n.title + ' গ্রুপে ' + n.cnt + 'টা নতুন মেসেজ' : n.title; const urg = URGENT.includes(n._c); return '<button class="nf-it ' + (n.read_at ? '' : 'new') + '" data-id="' + n.id + '"' + (!boss2 && urg && !n.read_at ? ' style="border-left:3px solid #ef4444"' : '') + '><span class="nf-ic">' + lbl(n._c)[1] + '</span><span class="nf-tx"><b>' + esc(title || '') + '</b>' + (n.body ? '<span>' + esc(n.body) + '</span>' : '') + '<small>' + (typeof nfAgo === 'function' ? nfAgo(n.created_at) : '') + '</small></span>' + (n.read_at ? '' : '<span class="nf-dot"></span>') + '</button>'; }).join('');
+      el.querySelectorAll('.nf-it').forEach(b => b.onclick = () => {
+        const n = list.find(x => String(x.id) === b.dataset.id); if (!n) return;
+        if (!n.read_at) { n.read_at = new Date().toISOString(); sb.from('yg_notifications').update({ read_at: n.read_at }).eq('id', n.id).then(() => {}); }
+        const u = new URL(n.url || './', location.href);
+        if (n.kind === 'award' && u.searchParams.get('aw') && window.ygSpotlight) return ygSpotlight(u.searchParams.get('aw'));
+        if (u.searchParams.has('gap')) return approvalSheet();
+        if ([...u.searchParams.keys()].length) return handleDeepLink(u.href);
+        if (window.ygRouteNotif) return window.ygRouteNotif(n.tag, n.title, n.kind, n.body);
+        if (n.kind === 'notice') return go('notices');
+        go('home');
+      });
+    }
+    const ma = document.getElementById('nf-all');
+    if (ma) ma.onclick = async () => {
+      const ids = list.filter(n => !n.read_at && (cat === 'all' || n._c === cat)).map(n => n.id); if (!ids.length) return;
+      const now = new Date().toISOString();
+      for (let i = 0; i < ids.length; i += 100) await sb.from('yg_notifications').update({ read_at: now }).in('id', ids.slice(i, i + 100));
+      viewNotif27(boss2 ? cat : undefined);
+    };
+  }
   if (list.some(n => !n.seen_at)) await sb.from('yg_notifications').update({ seen_at: new Date().toISOString() }).eq('user_id', uid).is('seen_at', null);
   ui.nfUnread = 0; const bd = document.querySelector('.tb[data-t="notif"] .bd'); if (bd) bd.hidden = true;
 }
-viewNotif = viewNotif27;
+viewNotif = function () { return viewNotif27(); };
 async function urgentBadge() {
   const nb = document.getElementById('h7nb'); if (!nb) return;
   const { data } = await sb.from('yg_notifications').select('kind,tag').eq('user_id', state.profile.id).is('read_at', null).order('created_at', { ascending: false }).limit(400);
