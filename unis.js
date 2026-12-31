@@ -20,6 +20,7 @@ const uniUrl = u => /^https?:\/\//i.test(u || '') ? u : (u ? 'https://' + u : ''
   .unc .ln{font-size:12.5px;color:#475569;margin-top:3px}
   .unc .tg{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
   .unc .tg span{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:8px;background:#F1F5F9;color:#334155}
+  #mgwrap .mg-g .tile b{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip!important;word-break:break-word;min-height:2.5em}
   .unc .tg .of{background:#FEF3C7;color:#92400E}.unc .tg .dl{background:#FEE2E2;color:#B91C1C}.unc .tg .old{background:#FEE2E2;color:#B91C1C}.unc .tg .ok{background:#DCFCE7;color:#166534}`;
   document.head.appendChild(st);
 })();
@@ -153,5 +154,24 @@ function uniForm(u) {
     let u; try { u = new URL(href || location.href, location.href); } catch (e) { return _hdl(href); }
     if (u.searchParams.has('uni')) { try { history.replaceState(null, '', location.pathname); } catch (e) {} return viewUnis(); }
     return _hdl(href);
+  };
+})();
+
+/* home Quick Access: University tile in place of "More" (See All → still opens the full menu) */
+(function () {
+  function put() {
+    const g = document.getElementById('xqg'); if (!g || document.getElementById('xq-un')) return !!g;
+    const mo = document.getElementById('xq-mo');
+    const ic = '<span style="width:54px;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,#DBEAFE,#C7D2FE)">🎓</span>';
+    const html = '<button class="x-t x-tap" id="xq-un">' + ic + '<span class="l">University</span></button>';
+    if (mo) { mo.insertAdjacentHTML('beforebegin', html); mo.style.display = 'none'; } else g.insertAdjacentHTML('beforeend', html);
+    document.getElementById('xq-un').onclick = () => viewUnis();
+    return true;
+  }
+  const _vh = viewHome;
+  viewHome = async function () {
+    const r = await _vh.apply(this, arguments);
+    let k = 0; const iv = setInterval(() => { if (++k > 20 || (ui.tab === 'home' && put() && document.getElementById('xq-un'))) clearInterval(iv); }, 400);
+    return r;
   };
 })();
