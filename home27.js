@@ -84,6 +84,7 @@ html,body{background:#F4F6FA!important}
 .h7m .mb{flex:1;min-width:0}.h7m .l{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}.h7m .l span{color:#64748B;white-space:nowrap}
 .h7bar{height:6px;border-radius:9px;background:#EEF2F7;margin-top:5px;overflow:hidden}.h7bar i{display:block;height:100%;border-radius:9px;transition:width 1s}
 .h7alerts>*{margin-top:12px!important}
+#h7gl .gl{margin:0!important}
 #h7 .empty{font-size:12.5px;color:#64748B;padding:14px;text-align:center}
 </style>`;
 
@@ -131,7 +132,7 @@ async function build() {
     + '<button class="h7st s4" id="h7s4"><small>আজকের হাজিরা</small><b id="h7v4">–</b><span>' + SV.user + '</span></button></div>'
     + '<div class="h7alerts" id="h7al"></div>'
     + '<button class="h7card h7tb" id="h7tb"><div class="h7tbi">📢</div><div style="flex:1;min-width:0"><div class="tt"><b>MY TRAVELMATE Team Board</b><span class="h7nw" id="h7tbn" hidden></span></div><small id="h7tbl">লোড হচ্ছে…</small></div><span class="h7rd">পড়ুন</span></button>'
-    + '<button class="h7ban" id="h7ban"><div><small id="h7mk">MISSION</small><h3 id="h7md">–</h3><p id="h7mp">টার্গেট লোড হচ্ছে…</p></div><div class="h7ring" id="h7rg" style="background:conic-gradient(#38BDF8 0 0%,rgba(255,255,255,.18) 0 100%)"><b id="h7rp">০%</b></div></button>'
+    + '<div id="h7gl" style="margin-top:12px"></div>'
     + '<div class="h7sec"><b>Quick Access</b><button id="h7all">সব দেখুন</button></div>'
     + '<div class="h7card h7qa">'
     + '<button class="h7t" id="q-ch">' + GI('💬', '#DCFCE7', '#86EFAC') + 'Chats</button>'
@@ -149,8 +150,6 @@ async function build() {
     + '<button class="h7row" id="h7sl"><div class="ri" style="background:#F0FDF4;color:#16A34A">' + SV.drop + '</div><div><b>নামাজের হিসাব</b><small id="h7sls">–</small></div><span class="h7tag" style="background:#F1F5F9;color:#475569">দেখুন</span></button></div>'
     + '<div class="h7sec"><b>' + (all ? 'টিমের পারফরম্যান্স' : 'আমার পারফরম্যান্স') + ' · গত ৭ দিন</b><button id="h7pr">পুরো রিপোর্ট</button></div>'
     + '<div class="h7card" style="padding:14px" id="h7ch"><div class="cen" style="padding:30px"><div class="spin dark"></div></div></div>'
-    + '<div class="h7sec"><b id="h7mh">Mission</b><button id="h7mr">' + (all ? 'রিপোর্ট / এডিট' : 'বিস্তারিত') + '</button></div>'
-    + '<div class="h7card" style="padding:4px 14px 14px" id="h7ms"><div class="cen" style="padding:20px"><div class="spin dark"></div></div></div>'
     + '</div></div>');
   view.classList.add('h7on');
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
@@ -178,9 +177,10 @@ async function build() {
 function rescue() {
   let n = 0;
   const t = setInterval(() => {
-    const al = document.getElementById('h7al'); if (!al || ++n > 12) return clearInterval(t);
+    const al = document.getElementById('h7al'); if (!al) return clearInterval(t); n++;
+    const gl = document.getElementById('hgl'), gs = document.getElementById('h7gl'); if (gl && gs && gl.parentElement !== gs) gs.appendChild(gl);
     ['hsc', 'hmr', 'pushban'].forEach(id => { const e = document.getElementById(id); if (e && e.parentElement !== al) al.appendChild(e); });
-  }, 600);
+  }, n < 20 ? 600 : 600);
 }
 
 async function fill() {
