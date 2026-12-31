@@ -52,6 +52,7 @@ async function viewMeetings(day, mk) {
         return '<div class="card" style="margin-top:10px"><div class="row">' + avatar(p.full_name, p.id, 36) + '<div class="rt"><b>' + esc(p.full_name) + '</b><span>' + (s ? '<b style="color:' + s[2] + '">' + s[0] + ' ' + s[1] + '</b>' + (r.note ? ' · <i>' + esc(r.note) + '</i>' : '') + (r.join_at && !['absent', 'leave', 'sick', 'issue'].includes(r.status) ? ' · যোগ ' + tgT12(r.join_at.slice(0, 5)) + (r.late_min > 0 ? ' (' + tgN(r.late_min) + ' মি. পরে)' : '') : '') : (onLv ? '🏖 অনুমোদিত ছুটিতে আছেন' : 'এখনো দেওয়া হয়নি')) + '</span></div></div>'
           + '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px;font-size:12px"><button class="btn ghost" data-in="' + p.id + '" style="margin:0;padding:8px">✅ এসেছে</button><button class="btn ghost" data-ab="' + p.id + '" style="margin:0;padding:8px">❌ আসেনি</button><button class="btn ghost" data-lv="' + p.id + '" style="margin:0;padding:8px">🏖 ছুটি</button><button class="btn ghost" data-sk="' + p.id + '" style="margin:0;padding:8px 2px">🤒 অসুস্থ</button><button class="btn ghost" data-is="' + p.id + '" style="margin:0;padding:8px 2px">⚠️ সমস্যা</button></div></div>'; }).join('')
       + (un.length ? '<div class="two" style="margin-top:14px"><button class="btn" id="mtall" style="margin-top:0">✅ বাকি সবাই সময়মতো</button><button class="btn ghost" id="mtabs" style="margin-top:0">❌ বাকিরা অনুপস্থিত</button></div>' : '')
+      + '<button class="btn" id="mtevery" style="margin-top:12px">✅ সবাই উপস্থিত (একবারে)</button>'
       + '<button class="btn ghost" id="mtcx" style="margin-top:14px;color:#dc2626">🚫 এই মিটিং বাতিল করুন</button>');
   document.getElementById('mtd').onchange = e => e.target.value && viewMeetings(e.target.value > today ? today : e.target.value, mk);
   document.getElementById('mtp').onclick = () => viewMeetings(dateAdd(day, -1), mk);
@@ -80,6 +81,8 @@ async function viewMeetings(day, mk) {
   box.querySelectorAll('[data-is]').forEach(b => b.onclick = () => why(b.dataset.is, 'issue', 'কী সমস্যা ছিল? (সংক্ষেপে লিখুন)'));
   const all = document.getElementById('mtall');
   if (all) all.onclick = () => save(un.map(p => mtLeaveOn(lv || [], p.id, day) ? { user_id: p.id, status: 'leave' } : { user_id: p.id, status: 'ok', join_at: m.t }));
+  const ev = document.getElementById('mtevery');
+  if (ev) ev.onclick = () => { if (!confirm('সবাইকে একবারে "সময়মতো উপস্থিত" ধরা হবে (ছুটিতে থাকলে ছুটি)। নিশ্চিত?')) return; save(ps.map(p => mtLeaveOn(lv || [], p.id, day) ? { user_id: p.id, status: 'leave' } : { user_id: p.id, status: 'ok', join_at: m.t })); };
   const abs = document.getElementById('mtabs');
   if (abs) abs.onclick = () => { if (confirm('বাকি ' + un.length + ' জনকে অনুপস্থিত ধরা হবে (ছুটিতে থাকলে ছুটি)। নিশ্চিত?')) save(un.map(p => ({ user_id: p.id, status: mtLeaveOn(lv || [], p.id, day) ? 'leave' : 'absent' }))); };
 }
