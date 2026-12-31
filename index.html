@@ -453,10 +453,10 @@ async function route(){
   if (!state.session) return renderLogin();
   try { await withTO(loadProfile(), 15000); } catch(e){ return renderError(e && e.message === 'timeout' ? 'সংযোগ ধীর বা সাময়িক সমস্যা হচ্ছে। আবার চেষ্টা করুন।' : friendlyError(e)); }
   const p = state.profile;
-  if (!p) return renderError('প্রোফাইল পাওয়া যায়নি। অ্যাডমিনের সাথে যোগাযোগ করুন।');
+  if (!p) return renderError('প্রোফাইল পাওয়া যায়নি। ম্যানেজমেন্টের সাথে যোগাযোগ করুন।');
   if (p.status === 'pending')   return renderPending();
-  if (p.status === 'rejected')  return renderBlocked('অ্যাকাউন্ট গ্রহণ করা হয়নি', 'আপনার রেজিস্ট্রেশন অনুরোধ অ্যাডমিন বাতিল করেছেন। ভুল হলে অ্যাডমিনের সাথে যোগাযোগ করুন।');
-  if (p.status === 'suspended') return renderBlocked('অ্যাকাউন্ট বন্ধ আছে', 'আপনার অ্যাকাউন্ট সাময়িকভাবে বন্ধ করা হয়েছে। বিস্তারিত জানতে অ্যাডমিনের সাথে যোগাযোগ করুন।');
+  if (p.status === 'rejected')  return renderBlocked('অ্যাকাউন্ট গ্রহণ করা হয়নি', 'আপনার রেজিস্ট্রেশন অনুরোধ ম্যানেজমেন্ট বাতিল করেছে। ভুল হলে ম্যানেজমেন্টের সাথে যোগাযোগ করুন।');
+  if (p.status === 'suspended') return renderBlocked('অ্যাকাউন্ট বন্ধ আছে', 'আপনার অ্যাকাউন্ট সাময়িকভাবে বন্ধ করা হয়েছে। বিস্তারিত জানতে ম্যানেজমেন্টের সাথে যোগাযোগ করুন।');
   renderHome();
 }
 
@@ -512,7 +512,7 @@ async function renderRegister(){
     <label>Confirm password *</label><input id="pw2" class="in" type="password" autocomplete="new-password">
     <div id="m" class="msg" hidden></div>
     <button class="btn" id="go">Register</button>
-    <p class="mut center" style="margin-top:14px;font-size:12.5px">রেজিস্ট্রেশনের পর ইমেইল যাচাই ও অ্যাডমিনের অনুমোদন লাগবে।</p>
+    <p class="mut center" style="margin-top:14px;font-size:12.5px">রেজিস্ট্রেশনের পর ইমেইল যাচাই ও ম্যানেজমেন্টের অনুমোদন লাগবে।</p>
   </div>`;
   pwToggle();
   document.getElementById('bk').onclick = () => renderLogin();
@@ -611,11 +611,11 @@ function renderPending(){
   $app.innerHTML = `<div class="pad cen">
     <div class="bigic" style="background:#FCF1DF">⏳</div>
     <h3>অনুমোদনের অপেক্ষায়</h3>
-    <p class="mut">আপনার ইমেইল যাচাই হয়েছে। অ্যাডমিন অনুমোদন দিলেই অ্যাপ ব্যবহার করতে পারবেন।</p>
+    <p class="mut">আপনার ইমেইল যাচাই হয়েছে। ম্যানেজমেন্ট অনুমোদন দিলেই অ্যাপ ব্যবহার করতে পারবেন।</p>
     <div class="steps">
       <div class="st"><span class="dot ok">✓</span>Registered</div>
       <div class="st"><span class="dot ok">✓</span>Email verified</div>
-      <div class="st"><span class="dot wait"></span><span><b>Admin approval</b> — pending</span></div>
+      <div class="st"><span class="dot wait"></span><span><b>Management approval</b> — pending</span></div>
     </div>
     <button class="btn" id="rf">Check again</button>
     <button class="btn ghost" id="lo">Log out</button>
@@ -1168,7 +1168,7 @@ function editMessageSheet(room, m) {
       if (body === m.body) return close();
       const { data, error } = await sb.from('messages').update({ body }).eq('id', m.id).select();
       if (error) return toast(friendlyError(error));
-      if (!data || !data.length) return toast('এডিট হয়নি। অ্যাডমিনকে জানান (ডাটাবেস আপডেট দরকার হতে পারে)।');
+      if (!data || !data.length) return toast('এডিট হয়নি। ম্যানেজমেন্টকে জানান (ডাটাবেস আপডেট দরকার হতে পারে)।');
       Object.assign(m, data[0]); close(); drawMessages(room, false); toast('এডিট হয়েছে ✓');
     };
   });
@@ -1180,14 +1180,14 @@ function deleteMessageSheet(room, m) {
     el.querySelector('#dd').onclick = async () => {
       const { data, error } = await sb.from('messages').delete().eq('id', m.id).select('id');
       if (error) return toast(friendlyError(error));
-      if (!data || !data.length) { close(); return toast('মুছে ফেলা যায়নি। অ্যাডমিনকে জানান (ডাটাবেস আপডেট দরকার হতে পারে)।'); }
+      if (!data || !data.length) { close(); return toast('মুছে ফেলা যায়নি। ম্যানেজমেন্টকে জানান (ডাটাবেস আপডেট দরকার হতে পারে)।'); }
       if (m.attachment_path) sb.storage.from('chat-files').remove([m.attachment_path]);
       room.msgs = room.msgs.filter(x => x.id !== m.id); close(); drawMessages(room, false); toast('মুছে ফেলা হয়েছে');
     };
   });
 }
 function reportSheet(m) {
-  sheet(`<h3>🚩 মেসেজ রিপোর্ট</h3><p class="mut">অ্যাডমিন রিপোর্টটা দেখবেন।</p><label>কারণ (ঐচ্ছিক)</label><textarea class="in" id="rr" maxlength="500" style="min-height:70px"></textarea>
+  sheet(`<h3>🚩 মেসেজ রিপোর্ট</h3><p class="mut">ম্যানেজমেন্ট রিপোর্টটা দেখবে।</p><label>কারণ (ঐচ্ছিক)</label><textarea class="in" id="rr" maxlength="500" style="min-height:70px"></textarea>
     <div class="two"><button class="btn ghost" id="rc">Cancel</button><button class="btn" id="rs">Send report</button></div>`, (el, close) => {
     el.querySelector('#rc').onclick = close;
     el.querySelector('#rs').onclick = async () => {
@@ -1400,9 +1400,9 @@ async function joinCall(channel, kind, title) {
     else if (/Failed to fetch|network|NETWORK/i.test(m)) toast('ইন্টারনেট সংযোগ চেক করুন');
     else if (/TOKEN:Call expired/.test(m)) toast('এই কলটা অনেক আগের, নতুন কল দিন।');
     else if (/TOKEN:Not allowed/.test(m)) toast('এই কলে যোগ দেওয়ার অনুমতি নেই।');
-    else if (/TOKEN:Call service not configured/.test(m)) toast('কল সার্ভিসের Secret সেট করা হয়নি। অ্যাডমিনকে জানান।');
-    else if (/TOKEN:/.test(m)) toast('কলের টোকেন পাওয়া যায়নি (Edge Function)। অ্যাডমিনকে জানান। ' + m.slice(6, 60));
-    else if (/INVALID_VENDOR_KEY|CAN_NOT_GET_GATEWAY_SERVER|dynamic key|token/i.test(m)) toast('কল সার্ভিসের সেটআপে সমস্যা (App ID/Certificate)। অ্যাডমিনকে জানান।');
+    else if (/TOKEN:Call service not configured/.test(m)) toast('কল সার্ভিসের Secret সেট করা হয়নি। ম্যানেজমেন্টকে জানান।');
+    else if (/TOKEN:/.test(m)) toast('কলের টোকেন পাওয়া যায়নি (Edge Function)। ম্যানেজমেন্টকে জানান। ' + m.slice(6, 60));
+    else if (/INVALID_VENDOR_KEY|CAN_NOT_GET_GATEWAY_SERVER|dynamic key|token/i.test(m)) toast('কল সার্ভিসের সেটআপে সমস্যা (App ID/Certificate)। ম্যানেজমেন্টকে জানান।');
     else toast('কল শুরু করা যায়নি: ' + m.slice(0, 80));
   }
 }
@@ -2501,7 +2501,7 @@ function gpsErr(m) {
   if (/GPS_TIMEOUT|GPS_FAIL/.test(m)) return 'লোকেশন পাওয়া যায়নি। ফোনের Location (GPS) চালু করে জানালার কাছে গিয়ে আবার চেষ্টা করুন।';
   if (/GPS_WEAK/.test(m)) return 'GPS সিগন্যাল দুর্বল। Location চালু রেখে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।';
   if (/NOT_IN_OFFICE:(\d+):(.*)/.test(m)) { const [, d, n] = m.match(/NOT_IN_OFFICE:(\d+):([^"]*)/); return `আপনি অফিসের লোকেশনে নেই (${n} থেকে প্রায় ${Number(d) >= 1000 ? (d / 1000).toFixed(1) + ' কিমি' : d + ' মিটার'} দূরে)। অফিসে পৌঁছে হাজিরা দিন।`; }
-  if (/NO_OFFICE/.test(m)) return 'অফিসের লোকেশন এখনো সেট করা হয়নি। অ্যাডমিনকে জানান।';
+  if (/NO_OFFICE/.test(m)) return 'অফিসের লোকেশন এখনো সেট করা হয়নি। ম্যানেজমেন্টকে জানান।';
   if (/ALREADY_IN/.test(m)) return 'আজকের ঢোকার হাজিরা আগেই দেওয়া হয়েছে।';
   if (/ALREADY_OUT/.test(m)) return 'আজকের বের হওয়ার হাজিরা আগেই দেওয়া হয়েছে।';
   if (/NOT_IN_YET/.test(m)) return 'আগে অফিসে ঢোকার হাজিরা দিন।';
@@ -2826,7 +2826,7 @@ function leaveCard(l, showName) {
     <div class="ltags"><span class="${l.urgency}">${l.urgency === 'urgent' ? '🚨' : l.urgency === 'important' ? '❗' : '🟢'} ${URGENCY[l.urgency]}</span>${l.may_extend ? '<span>⏳ ছুটি বাড়তে পারে</span>' : ''}${l.handover ? `<span>🤝 কাজ সামলাবে: ${esc(l.handover)}</span>` : ''}${l.doc_link ? `<a href="${esc(l.doc_link)}" target="_blank" rel="noopener">📎 ডকুমেন্ট</a>` : ''}</div>
     ${(l.reduce || []).length ? `<div class="lq"><b>✂️ কাজ কমানো:</b> ${(l.reduce || []).map(r => esc(r.title) + ' — ' + bnNum(r.from) + ' → ' + bnNum(r.to) + ' ঘর' + (r.asked != null && r.asked !== r.to ? ' (চেয়েছিলেন ' + bnNum(r.asked) + ')' : '')).join(' · ')}</div>` : ''}
     ${(l.keep || []).length ? `<div class="lq"><b>📌 ছুটিতেও করতে হবে:</b> ${(l.keep || []).length}টা কাজ (মওকুফ হবে না)</div>` : ''}
-    ${l.admin_note ? `<div class="msg ${l.status === 'approved' ? 'ok' : 'info'}" style="margin-top:8px;font-size:13px">💬 অ্যাডমিন: ${esc(l.admin_note)}</div>` : ''}
+    ${l.admin_note ? `<div class="msg ${l.status === 'approved' ? 'ok' : 'info'}" style="margin-top:8px;font-size:13px">💬 ম্যানেজমেন্ট: ${esc(l.admin_note)}</div>` : ''}
     ${l.status === 'pending' && l.user_id === state.profile.id && !showName ? `<div class="two"><button class="smallbtn red" data-cancel="${l.id}">আবেদন বাতিল</button></div>` : ''}
     ${l.status === 'pending' && isAdmin() && showName ? `<div class="two"><button class="btn sm" data-decide="approved" data-id="${l.id}">✅ মঞ্জুর</button><button class="btn sm ghost" data-decide="rejected" data-id="${l.id}">❌ নামঞ্জুর</button></div>` : ''}
     <div class="meta"><span>আবেদন: ${fmtDate(l.created_at)} ${fmtTime(l.created_at)}</span>${l.decided_by ? `<span>সিদ্ধান্ত: ${esc(personName(l.decided_by))}</span>` : ''}</div></div>`;
@@ -2870,7 +2870,7 @@ function leaveForm() {
       if (scope === 'reduce' && !reduce.length) return toast('কোন কাজ কতটা কমাতে চান, সেটা লিখুন');
       const { error } = await sb.from('leave_requests').insert({ user_id: state.profile.id, leave_type: type, reason, start_date: s, end_date: e, scope, from_time: scope === 'hours' ? ft : null, to_time: scope === 'hours' ? tt : null, urgency: urg, may_extend: el.querySelector('#lx').checked, handover: el.querySelector('#lh').value.trim() || null, doc_link: /^https?:\/\//.test(doc) ? doc : null, reduce });
       if (error) return toast(friendlyError(error));
-      close(); toast('আবেদন পাঠানো হয়েছে, অ্যাডমিন দেখবেন ✓'); leaveTab = 'mine'; viewLeave();
+      close(); toast('আবেদন পাঠানো হয়েছে, ম্যানেজমেন্ট দেখবে ✓'); leaveTab = 'mine'; viewLeave();
     };
   });
 }
@@ -3244,26 +3244,26 @@ window.viewPerfTeam = viewPerfTeam;
   };
 }
 </script>
-<script src="i18n.js?v=13"></script>
-<script src="targets.js?v=10"></script>
+<script src="i18n.js?v=14"></script>
+<script src="targets.js?v=11"></script>
 <script src="ux.js?v=2"></script>
 <script src="fame.js?v=2"></script>
-<script src="meet.js?v=15"></script>
+<script src="meet.js?v=16"></script>
 <script src="notes.js?v=1"></script>
 <script src="checklist.js?v=7"></script>
 <script src="proof.js?v=3"></script>
-<script src="showcause.js?v=5"></script>
+<script src="showcause.js?v=6"></script>
 <script src="countdown.js?v=1"></script>
 <script src="whatsapp.js?v=2"></script>
 <script src="crmstaff.js?v=1"></script>
 <script src="look.js?v=5"></script>
 <script src="fb.js?v=3"></script>
-<script src="team.js?v=13"></script>
+<script src="team.js?v=14"></script>
 <script src="goals.js?v=6"></script>
-<script src="callui.js?v=8"></script>
+<script src="callui.js?v=9"></script>
 <script src="sounds.js?v=1"></script>
-<script src="issues.js?v=5"></script>
-<script src="postcheck.js?v=13"></script>
+<script src="issues.js?v=6"></script>
+<script src="postcheck.js?v=14"></script>
 <script src="reportdash.js?v=4"></script>
 <script src="navfix.js?v=1"></script>
 <script src="redesign.js?v=23"></script>
@@ -3286,8 +3286,8 @@ window.viewPerfTeam = viewPerfTeam;
 <script src="unis.js?v=3"></script>
 <script src="sops.js?v=1"></script>
 <script src="pagemsg.js?v=7"></script>
-<script src="perfscore.js?v=3"></script>
+<script src="perfscore.js?v=4"></script>
 <script src="privpic.js?v=1"></script>
-<script src="home27.js?v=5"></script>
+<script src="home27.js?v=6"></script>
 </body>
 </html>

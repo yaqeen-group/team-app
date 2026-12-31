@@ -181,7 +181,7 @@ joinCall = async function (channel, kind, title) {
     else if (/Failed to fetch|network|NETWORK/i.test(m)) toast('ইন্টারনেট সংযোগ চেক করুন');
     else if (/TOKEN:Call expired/.test(m)) toast('এই কলটা অনেক আগের, নতুন কল দিন।');
     else if (/TOKEN:Not allowed/.test(m)) toast('এই কলে যোগ দেওয়ার অনুমতি নেই।');
-    else if (/TOKEN:/.test(m)) toast('কলের টোকেন পাওয়া যায়নি। অ্যাডমিনকে জানান। ' + m.slice(6, 60));
+    else if (/TOKEN:/.test(m)) toast('কলের টোকেন পাওয়া যায়নি। ম্যানেজমেন্টকে জানান। ' + m.slice(6, 60));
     else toast('কল শুরু করা যায়নি: ' + m.slice(0, 80));
   }
 };

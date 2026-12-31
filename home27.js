@@ -132,7 +132,6 @@ async function build() {
     + '<button class="h7st s4" id="h7s4"><small>আজকের হাজিরা</small><b id="h7v4">–</b><span>' + SV.user + '</span></button></div>'
     + '<div class="h7alerts" id="h7al"></div>'
     + '<button class="h7card h7tb" id="h7tb"><div class="h7tbi">📢</div><div style="flex:1;min-width:0"><div class="tt"><b>MY TRAVELMATE Team Board</b><span class="h7nw" id="h7tbn" hidden></span></div><small id="h7tbl">লোড হচ্ছে…</small></div><span class="h7rd">পড়ুন</span></button>'
-    + '<div id="h7gl" style="margin-top:12px"></div>'
     + '<div class="h7sec"><b>Quick Access</b><button id="h7all">সব দেখুন</button></div>'
     + '<div class="h7card h7qa">'
     + '<button class="h7t" id="q-ch">' + GI('💬', '#DCFCE7', '#86EFAC') + 'Chats</button>'
@@ -150,6 +149,7 @@ async function build() {
     + '<button class="h7row" id="h7sl"><div class="ri" style="background:#F0FDF4;color:#16A34A">' + SV.drop + '</div><div><b>নামাজের হিসাব</b><small id="h7sls">–</small></div><span class="h7tag" style="background:#F1F5F9;color:#475569">দেখুন</span></button></div>'
     + '<div class="h7sec"><b>' + (all ? 'টিমের পারফরম্যান্স' : 'আমার পারফরম্যান্স') + ' · গত ৭ দিন</b><button id="h7pr">পুরো রিপোর্ট</button></div>'
     + '<div class="h7card" style="padding:14px" id="h7ch"><div class="cen" style="padding:30px"><div class="spin dark"></div></div></div>'
+    + '<div id="h7gl" style="margin-top:20px"></div>'
     + '</div></div>');
   view.classList.add('h7on');
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };

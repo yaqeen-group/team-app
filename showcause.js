@@ -109,7 +109,7 @@ async function viewShowcause() {
     if (adm && (s.status === 'pending' || s.status === 'submitted')) h += '<div class="two" style="margin-top:8px">' + (s.status === 'pending' ? '<button class="btn ghost" data-ext="' + s.id + '" style="margin-top:0;padding:9px">⏳ সময় বাড়ান</button>' : '<span></span>') + '<button class="btn ghost" data-wd="' + s.id + '" style="margin-top:0;padding:9px;color:#dc2626">↩️ প্রত্যাহার (মওকুফ)</button></div>';
     return h + '</div>';
   };
-  box.innerHTML = (adm ? '<button class="btn" id="scnew" style="margin-top:0">➕ নতুন শোকজ পাঠান</button><div class="mut" style="font-size:12px;margin-top:6px">জবাব দেখতে পারবেন শুধু অ্যাডমিন ও যিনি জমা দিয়েছেন। সময়মতো জমা না দিলে −৫ শৃঙ্খলা পয়েন্ট।</div>' : '<div class="mut" style="font-size:12px">শোকজের জবাব শুধু অ্যাডমিন দেখবেন। নির্ধারিত সময়ের মধ্যে জমা না দিলে −৫ শৃঙ্খলা পয়েন্ট কাটা যাবে।</div>')
+  box.innerHTML = (adm ? '<button class="btn" id="scnew" style="margin-top:0">➕ নতুন শোকজ পাঠান</button><div class="mut" style="font-size:12px;margin-top:6px">জবাব দেখতে পারবেন শুধু ম্যানেজমেন্ট ও যিনি জমা দিয়েছেন। সময়মতো জমা না দিলে −৫ শৃঙ্খলা পয়েন্ট।</div>' : '<div class="mut" style="font-size:12px">শোকজের জবাব শুধু ম্যানেজমেন্ট দেখবে। নির্ধারিত সময়ের মধ্যে জমা না দিলে −৫ শৃঙ্খলা পয়েন্ট কাটা যাবে।</div>')
     + (list.length ? list.map(card).join('') : '<div class="empty">কোনো শোকজ নেই</div>');
   const nb = document.getElementById('scnew'); if (nb) nb.onclick = scIssueSheet;
   box.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => scReplySheet(list.find(x => x.id === b.dataset.rep)));
@@ -191,7 +191,7 @@ function scReplySheet(s) {
         const path = scMe() + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
         const { error: e1 } = await sb.storage.from('showcause').upload(path, f, { contentType: mime, upsert: false }); if (e1) throw e1;
         const { error: e2 } = await sb.rpc('yg_sc_submit', { p_id: s.id, p_text: t, p_path: path, p_name: f.name, p_mime: mime }); if (e2) throw e2;
-        close(); toast('জবাব জমা হয়েছে ✓ অ্যাডমিন নোটিফিকেশন পেয়েছেন');
+        close(); toast('জবাব জমা হয়েছে ✓ ম্যানেজমেন্ট নোটিফিকেশন পেয়েছেন');
         scBackup({ id: s.id, subject: s.subject, reply: t, fileName: f.name }, f);
         viewShowcause();
       } catch (e) { busy(ok, false, 'জমা দিন'); toast(friendlyError(e)); }

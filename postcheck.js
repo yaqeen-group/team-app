@@ -36,7 +36,7 @@ async function shrink(file) {
 }
 const PASS = 7;
 function resultHtml(r) {
-  if (r.ai_unavailable) return '<div class="pc-res"><div class="pc-li medium" style="font-size:13.5px"><b>🟡 AI এখন ব্যস্ত বা আজকের লিমিট শেষ।</b><br>আপনার ব্যানার জমা হয়েছে — অ্যাডমিন পরে নিজে দেখে নেবেন। এখন পোস্ট করে লিংক দিতে পারবেন।<br><span class="mut">ব্যানার ভালোভাবে বানানোর দায়িত্ব আপনার — অ্যাডমিনের রিভিউতে মান খারাপ পাওয়া গেলে ব্যবস্থা নেওয়া হতে পারে।</span></div></div>';
+  if (r.ai_unavailable) return '<div class="pc-res"><div class="pc-li medium" style="font-size:13.5px"><b>🟡 AI এখন ব্যস্ত বা আজকের লিমিট শেষ।</b><br>আপনার ব্যানার জমা হয়েছে — ম্যানেজমেন্ট পরে নিজে দেখে নেবেন। এখন পোস্ট করে লিংক দিতে পারবেন।<br><span class="mut">ব্যানার ভালোভাবে বানানোর দায়িত্ব আপনার — ম্যানেজমেন্টের রিভিউতে মান খারাপ পাওয়া গেলে ব্যবস্থা নেওয়া হতে পারে।</span></div></div>';
   r.verdict = Number(r.score) >= PASS ? 'ok' : (Number(r.score) >= 4 ? 'fix' : 'redo');
   const v = VL[r.verdict] || VL.fix;
   const li = (a, cls) => (a || []).map(x => '<div class="pc-li ' + (cls || x.severity || 'low') + '">' + (x.where ? (x.where === 'banner' ? '🖼️ ' : '✍️ ') : '') + esc(typeof x === 'string' ? x : x.text) + '</div>').join('');
@@ -99,7 +99,7 @@ async function decorate(taskId) {
     pcCache = { task: taskId, t, items: items || [], last };
     }
   }
-  if (pcCache.skip && pcCache.info && document.body.contains(box) && !box.querySelector('.pc-infonote')) box.insertAdjacentHTML('afterbegin', '<div class="pc-infonote" style="background:#FEF9C3;border:1px solid #FDE047;color:#713F12;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;margin-bottom:10px">⚠️ <b>সতর্কতা:</b> এই পোস্টগুলোতে অ্যাপের AI চেক লাগবে না। তবে যেখানে ব্যানার বানাচ্ছেন (ChatGPT/Gemini ইত্যাদি), সেখান থেকেই ব্যানারটার ১০-এর মধ্যে রেটিং নিন — <b>৭ বা তার বেশি</b> হলে তবেই পোস্ট করুন। একই লিংক দুইবার দেওয়া যাবে না; অ্যাডমিন যেকোনো সময় র‍্যান্ডম চেক করবেন।</div>');
+  if (pcCache.skip && pcCache.info && document.body.contains(box) && !box.querySelector('.pc-infonote')) box.insertAdjacentHTML('afterbegin', '<div class="pc-infonote" style="background:#FEF9C3;border:1px solid #FDE047;color:#713F12;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;margin-bottom:10px">⚠️ <b>সতর্কতা:</b> এই পোস্টগুলোতে অ্যাপের AI চেক লাগবে না। তবে যেখানে ব্যানার বানাচ্ছেন (ChatGPT/Gemini ইত্যাদি), সেখান থেকেই ব্যানারটার ১০-এর মধ্যে রেটিং নিন — <b>৭ বা তার বেশি</b> হলে তবেই পোস্ট করুন। একই লিংক দুইবার দেওয়া যাবে না; ম্যানেজমেন্ট যেকোনো সময় র‍্যান্ডম চেক করবেন।</div>');
   if (pcCache.skip || !document.body.contains(box)) return;
   css();
   const mine = pcCache.t.assigned_to === state.profile.id;
@@ -114,7 +114,7 @@ async function decorate(taskId) {
     }
     b.insertAdjacentHTML('afterend', '<div class="pc-row">' + (mine && !done ? '<button data-tc="' + i.id + '" style="background:#fff;color:#0B2A6F;border-color:#CBD5E1">📋 টপিক কপি</button><button data-pc="' + i.id + '">' + (passed ? '✨ আবার চেক' : '✨ আগে AI চেক করুন') + '</button>' : '')
       + (mine && !done && !passed ? '<small class="pc-redo">🔒 ৭+ না পেলে লিংক দেওয়া যাবে না</small>' : '')
-      + (c && c.admin_verdict === 'approved' && Number(c.score) < PASS ? '<small class="pc-ok">✅ অ্যাডমিন অ্যাপ্রুভ করেছেন' + (mine && !done ? ' — এখন পোস্ট করে লিংক দিন' : '') + '</small>' + (boss() && c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">বিস্তারিত</button>' : '') : c && c.ai_unavailable ? '<small class="pc-fix">🟡 AI লিমিট শেষ — অ্যাডমিন রিভিউ' + (mine && !done ? ' · এখন লিংক দিতে পারবেন' : '') + '</small>' : c ? '<small class="pc-' + c.verdict + '">' + VL[c.verdict][0] + ' শেষ চেক: ' + bn(c.score) + '/১০' + (passed && mine && !done ? ' — এখন পোস্ট করে লিংক দিন' : '') + '</small>' + (c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">' + (c.admin_note ? '📝 মন্তব্য দেখুন' : 'বিস্তারিত') + '</button>' : '') : '') + '</div>');
+      + (c && c.admin_verdict === 'approved' && Number(c.score) < PASS ? '<small class="pc-ok">✅ ম্যানেজমেন্ট অ্যাপ্রুভ করেছে' + (mine && !done ? ' — এখন পোস্ট করে লিংক দিন' : '') + '</small>' + (boss() && c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">বিস্তারিত</button>' : '') : c && c.ai_unavailable ? '<small class="pc-fix">🟡 AI লিমিট শেষ — অ্যাডমিন রিভিউ' + (mine && !done ? ' · এখন লিংক দিতে পারবেন' : '') + '</small>' : c ? '<small class="pc-' + c.verdict + '">' + VL[c.verdict][0] + ' শেষ চেক: ' + bn(c.score) + '/১০' + (passed && mine && !done ? ' — এখন পোস্ট করে লিংক দিন' : '') + '</small>' + (c.result ? ' <button data-pv="' + i.id + '" style="background:#fff">' + (c.admin_note ? '📝 মন্তব্য দেখুন' : 'বিস্তারিত') + '</button>' : '') : '') + '</div>');
   });
   box.querySelectorAll('[data-tc]').forEach(btn => btn.onclick = e => { e.stopPropagation(); const it = pcCache.items.find(x => x.id === btn.dataset.tc); if (it) copyTxt(pureTopic(it.label)); });
   box.querySelectorAll('[data-pv]').forEach(btn => btn.onclick = e => { e.stopPropagation(); const c = pcCache.last[btn.dataset.pv]; if (c) detail(c); });

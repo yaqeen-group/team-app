@@ -72,7 +72,7 @@ async function fileLink(path) { try { const { data } = await sb.storage.from('pr
 
 function reportSheet() {
   is(); let cat = CATS[0];
-  sheet('<h3>🛠️ অ্যাপের সমস্যা জানান</h3><p class="mut" style="margin:0">কী সমস্যা হচ্ছে লিখুন — অ্যাডমিন দেখে সমাধান করে আপনাকে জানাবেন।</p><div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#FFFBEB;border-left:3px solid #F59E0B;font-size:12.5px;line-height:1.5">ℹ️ এখানে শুধু অ্যাপের সমস্যা বা পরামর্শ জানান। ছুটি, অসুস্থতা বা পরীক্ষার কারণে না আসতে পারলে <b>ছুটি</b> অপশন থেকে আবেদন করুন; মিটিংয়ে দেরি বা মিস হলে <b>মিটিং হাজিরায়</b> কারণ লিখুন।</div>'
+  sheet('<h3>🛠️ অ্যাপের সমস্যা জানান</h3><p class="mut" style="margin:0">কী সমস্যা হচ্ছে লিখুন — ম্যানেজমেন্ট দেখে সমাধান করে আপনাকে জানাবেন।</p><div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#FFFBEB;border-left:3px solid #F59E0B;font-size:12.5px;line-height:1.5">ℹ️ এখানে শুধু অ্যাপের সমস্যা বা পরামর্শ জানান। ছুটি, অসুস্থতা বা পরীক্ষার কারণে না আসতে পারলে <b>ছুটি</b> অপশন থেকে আবেদন করুন; মিটিংয়ে দেরি বা মিস হলে <b>মিটিং হাজিরায়</b> কারণ লিখুন।</div>'
     + '<label>কোন ধরনের সমস্যা</label><div class="iss-cats">' + CATS.map((c, i) => '<button type="button" data-c="' + i + '" class="' + (i ? '' : 'on') + '">' + c + '</button>').join('') + '</div>'
     + '<label>সমস্যাটা লিখুন</label><textarea class="in" id="isb" maxlength="2000" placeholder="যেমন: ২৭ নভেম্বরের ৩ নম্বর টপিকটা আমাদের সার্ভিসের সাথে মিলছে না — বদলে দেওয়া যায়? / ৫ নম্বর ঘরে লিংক দিলে এরর আসছে…"></textarea>'
     + '<label>স্ক্রিনশট (ঐচ্ছিক)</label><input class="in" id="isf" type="file" accept="image/*,application/pdf">'
@@ -87,7 +87,7 @@ function reportSheet() {
         if (f) { if (f.size > 5 * 1024 * 1024) throw new Error('ফাইল ৫ MB-এর কম হতে হবে'); name = f.name; path = state.profile.id + '/issue-' + Date.now() + '-' + f.name.replace(/[^\w.\-]+/g, '_').slice(-60);
           const { error: ue } = await sb.storage.from('proofs').upload(path, f, { contentType: f.type || 'application/octet-stream' }); if (ue) throw ue; }
         const { error } = await sb.rpc('yg_issue_submit', { p_cat: cat, p_body: body, p_path: path, p_name: name }); if (error) throw error;
-        close(); toast('✅ পাঠানো হয়েছে — অ্যাডমিন দেখে জানাবেন');
+        close(); toast('✅ পাঠানো হয়েছে — ম্যানেজমেন্ট দেখে জানাবে');
       } catch (e) { btn.disabled = false; btn.textContent = '📨 পাঠান'; toast(friendlyError(e)); }
     };
     loadMine(el.querySelector('#ismine'));
@@ -98,7 +98,7 @@ async function loadMine(box) {
   if (!box) return;
   if (!data || !data.length) { box.innerHTML = '<div class="empty">এখনো কোনো সমস্যা পাঠাননি</div>'; return; }
   box.innerHTML = data.map(i => '<div class="iss"><div class="h"><b>' + esc(i.category) + '</b><span>' + ST[i.status][0] + ' ' + ST[i.status][1] + ' · ' + when(i.created_at) + '</span></div><p>' + esc(i.body) + '</p>'
-    + (i.admin_reply ? '<div class="rp">💬 <b>অ্যাডমিনের জবাব' + (i.replied_at ? ' (' + when(i.replied_at) + ')' : '') + ':</b> ' + esc(i.admin_reply) + '</div>' : '')
+    + (i.admin_reply ? '<div class="rp">💬 <b>ম্যানেজমেন্টের জবাব' + (i.replied_at ? ' (' + when(i.replied_at) + ')' : '') + ':</b> ' + esc(i.admin_reply) + '</div>' : '')
     + (i.status === 'solved' ? (i.rating ? '<div class="h" style="margin-top:6px">আপনার রেটিং: ' + '⭐'.repeat(i.rating) + '</div>' : '<div class="act stars" data-r="' + i.id + '">সমাধানে খুশি? ' + [1, 2, 3, 4, 5].map(n => '<button data-n="' + n + '">☆</button>').join('') + '</div>') : '') + '</div>').join('');
   box.querySelectorAll('[data-r]').forEach(s => s.querySelectorAll('[data-n]').forEach(b => b.onclick = async () => {
     const { error } = await sb.rpc('yg_issue_rate', { p_id: s.dataset.r, p_rating: +b.dataset.n }); if (error) return toast(friendlyError(error)); toast('ধন্যবাদ! ⭐'); loadMine(box);
@@ -143,7 +143,7 @@ viewMenu = function () {
   const r = _vmIss(); const t = document.querySelector('.tiles');
   if (t && !document.getElementById('m-issue')) {
     is();
-    t.insertAdjacentHTML('beforeend', '<button class="tile" id="m-issue"><span class="ic" style="background:linear-gradient(140deg,#64748B,#334155);font-size:26px">🛠️</span><b>সমস্যা জানান</b><small>অ্যাপের সমস্যা অ্যাডমিনকে</small></button>'
+    t.insertAdjacentHTML('beforeend', '<button class="tile" id="m-issue"><span class="ic" style="background:linear-gradient(140deg,#64748B,#334155);font-size:26px">🛠️</span><b>সমস্যা জানান</b><small>অ্যাপের সমস্যা ম্যানেজমেন্টকে</small></button>'
       + (isAdmin() ? '<button class="tile" id="m-issues"><span class="ic" style="background:linear-gradient(140deg,#F43F5E,#BE123C);font-size:26px">🧰</span><b>সমস্যা ড্যাশবোর্ড</b><small>সবার রিপোর্ট</small></button>' : ''));
     document.getElementById('m-issue').onclick = reportSheet;
     const d = document.getElementById('m-issues'); if (d) { d.onclick = issueDashboard; badge(); }
