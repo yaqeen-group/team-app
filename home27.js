@@ -281,6 +281,60 @@ async function fill() {
     + '<div class="mut" style="font-size:11px;margin-top:8px">শতাংশ = সময়মতো শেষ হওয়া টাস্ক ও দৈনিক টার্গেটের গড় (শুক্রবার বাদ)</div>';
 }
 
+
+/* ---------- admin panel: clickable summary ---------- */
+async function memberList() {
+  await loadPeople();
+  const ppl = Object.values(ui.people).filter(x => !x.observer && x.status !== 'inactive').sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''));
+  sheet('<h3>👥 টিম মেম্বার (' + BN(ppl.length) + ')</h3>' + ppl.map(u => '<button class="card" data-m="' + u.id + '" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-top:8px;padding:10px 12px">' + avatar(u.full_name, u.id, 38) + '<span style="flex:1;min-width:0"><b style="font-size:14px">' + esc(u.full_name) + '</b><small style="display:block;color:#64748b;font-size:12px">' + esc(u.designation || '—') + (u.work_mode === 'office' ? ' · 🏢 অফিস' : ' · 🏠 অনলাইন') + '</small></span><span style="color:#2563EB;font-size:12px;font-weight:600">এডিট ›</span></button>').join(''), (el, close) => {
+    el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { close(); memberEdit(b.dataset.m); });
+  });
+}
+async function memberEdit(id) {
+  const { data: u } = await sb.from('profiles').select('*').eq('id', id).single(); if (!u) return;
+  const sh = u.shifts || [];
+  sheet('<h3>' + esc(u.full_name) + '</h3>'
+    + '<label>পদবি</label><input class="in" id="me-d" maxlength="100" value="' + esc(u.designation || '') + '">'
+    + '<label>কাজের ধরন</label><select class="in" id="me-w"><option value="remote" ' + (u.work_mode !== 'office' ? 'selected' : '') + '>🏠 অনলাইন — হাজিরা প্রযোজ্য নয়</option><option value="office" ' + (u.work_mode === 'office' ? 'selected' : '') + '>🏢 অফিস — সেলফি হাজিরা</option></select>'
+    + '<label>কাজের সময় (শিফট)</label><div class="two"><input class="in" type="time" id="me-1a" value="' + ((sh[0] || {}).start || '') + '" style="margin-top:0"><input class="in" type="time" id="me-1b" value="' + ((sh[0] || {}).end || '') + '" style="margin-top:0"></div>'
+    + '<div class="two" style="margin-top:6px"><input class="in" type="time" id="me-2a" value="' + ((sh[1] || {}).start || '') + '" style="margin-top:0"><input class="in" type="time" id="me-2b" value="' + ((sh[1] || {}).end || '') + '" style="margin-top:0"></div>'
+    + '<p class="mut" style="font-size:12px;margin:4px 0 0">প্রতি লাইনে শুরু ও শেষ সময়। একটাই শিফট হলে দ্বিতীয় লাইন খালি রাখুন।</p>'
+    + '<label>দৈনিক রিপোর্ট</label><select class="in" id="me-r"><option value="1" ' + (u.daily_report !== false ? 'selected' : '') + '>📝 দিতে হবে</option><option value="0" ' + (u.daily_report === false ? 'selected' : '') + '>🚫 লাগবে না</option></select>'
+    + '<button class="btn" id="me-s">সেভ করুন</button>', (el, close) => {
+    el.querySelector('#me-s').onclick = async () => {
+      const s2 = [['#me-1a', '#me-1b'], ['#me-2a', '#me-2b']].map(([a, b]) => [el.querySelector(a).value, el.querySelector(b).value]).filter(x => x[0] || x[1]);
+      if (s2.some(x => !x[0] || !x[1] || x[1] <= x[0]) || (s2.length === 2 && s2[1][0] < s2[0][1])) return toast('শিফটের সময় ঠিক নেই — শুরু ও শেষ দুটোই দিন, শেষ সময় শুরুর পরে।');
+      const { error } = await sb.from('profiles').update({ designation: el.querySelector('#me-d').value.trim() || null, work_mode: el.querySelector('#me-w').value, daily_report: el.querySelector('#me-r').value === '1', shifts: s2.length ? s2.map(([a, b]) => ({ start: a, end: b })) : null }).eq('id', id);
+      if (error) return toast(friendlyError(error));
+      close(); toast('সেভ হয়েছে ✓'); await loadPeople();
+    };
+  });
+}
+async function monthTasks() {
+  cleanupChannels();
+  const today = todayDhaka(), ms = today.slice(0, 8) + '01';
+  $app.innerHTML = '<div class="top"><button class="back" id="bk">←</button><h1>🗓️ এই মাসের টাস্ক</h1></div><div class="pad" id="mtb2" style="padding-top:8px"><div class="cen"><div class="spin dark"></div></div></div>';
+  document.getElementById('bk').onclick = () => go('admin');
+  await loadPeople();
+  const { data, error } = await sb.from('tasks').select('id,title,due_date,status,assigned_to,completed_at').gte('created_at', ms + 'T00:00:00+06:00').order('due_date', { ascending: true }).limit(1000);
+  const box = document.getElementById('mtb2'); if (!box) return;
+  if (error) { box.innerHTML = '<div class="msg err">' + esc(friendlyError(error)) + '</div>'; return; }
+  const L = data || [], now = Date.now(), dn = L.filter(t => t.status === 'completed'), od = L.filter(t => t.status !== 'completed' && t.due_date && Date.parse(t.due_date) < now);
+  const g = {}; L.forEach(t => (g[t.assigned_to] = g[t.assigned_to] || []).push(t));
+  box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div class="card" style="padding:10px;text-align:center"><b style="font-size:20px">' + BN(L.length) + '</b><div class="mut" style="font-size:12px">মোট</div></div><div class="card" style="padding:10px;text-align:center"><b style="font-size:20px;color:#059669">' + BN(dn.length) + '</b><div class="mut" style="font-size:12px">সম্পন্ন</div></div><div class="card" style="padding:10px;text-align:center"><b style="font-size:20px;color:#DC2626">' + BN(od.length) + '</b><div class="mut" style="font-size:12px">সময় পার</div></div></div>'
+    + Object.keys(g).map(u => { const a = g[u], d = a.filter(t => t.status === 'completed').length; return '<div class="sec" style="margin-top:16px">👤 ' + esc((ui.people[u] || {}).full_name || 'সদস্য') + ' · ' + BN(d) + '/' + BN(a.length) + ' সম্পন্ন</div>' + a.map(t => { const o = t.status !== 'completed' && t.due_date && Date.parse(t.due_date) < now; return '<button class="card" data-t="' + t.id + '" style="display:block;width:100%;text-align:left;margin-top:6px;padding:9px 12px' + (o ? ';border:1.5px solid #fca5a5' : '') + '"><b style="font-size:13px">' + (t.status === 'completed' ? '✅ ' : o ? '⏰ ' : '⏳ ') + esc(t.title) + '</b><div class="mut" style="font-size:11.5px;margin-top:2px">' + (t.due_date ? esc(fmtDate(t.due_date)) : '') + '</div></button>'; }).join(''); }).join('');
+  box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => viewTask(b.dataset.t));
+}
+function patchAdmin() {
+  const m1 = document.getElementById('xm1'); if (!m1 || m1.dataset.h7) return; m1.dataset.h7 = '1';
+  const card = id => { const e = document.getElementById(id); return e && e.closest('.x-sm'); };
+  const c4 = card('xm4'); if (c4) c4.remove();
+  const c3 = card('xm3'); if (c3) c3.style.gridColumn = '1 / -1';
+  [['xm1', memberList], ['xm2', () => viewOpenTasks(false)], ['xm3', monthTasks]].forEach(([id, fn]) => { const c = card(id); if (c) { c.style.cursor = 'pointer'; c.onclick = fn; c.insertAdjacentHTML('beforeend', '<em style="margin-left:auto;font-style:normal;color:#94A3B8;font-size:18px">›</em>'); } });
+}
+const _vaH7 = viewAdmin;
+viewAdmin = async function () { const r = _vaH7.apply(this, arguments); [80, 400, 1200].forEach(t => setTimeout(patchAdmin, t)); return r; };
+
 /* bottom bar: cleaner Menu icon */
 function patchMenuIcon() {
   document.querySelectorAll('.tabbar .tb[data-t="menu"] .ti').forEach(ti => { if (ti.dataset.h7) return; ti.dataset.h7 = '1'; ti.classList.add('lk'); ti.innerHTML = SV.menu; ti.style.filter = 'none'; ti.style.opacity = '1'; });
