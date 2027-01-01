@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff Verification · MY TRAVELMATE</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Outfit',system-ui,sans-serif;background:transparent;color:#13245E}
+.wrap{max-width:560px;margin:0 auto;padding:10px 12px 24px}
+.box{background:#fff;border-radius:20px;box-shadow:0 8px 28px rgba(15,35,89,.12);overflow:hidden}
+.hd{background:#0F2359;color:#fff;padding:20px 22px 18px;text-align:center;position:relative}
+.hd:after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:#D3102A}
+.hd h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.3px}
+.hd p{margin:4px 0 0;font-size:14px;opacity:.85}
+.fm{display:flex;gap:8px;padding:18px 20px 6px}
+.fm input{flex:1;min-width:0;font:600 17px Outfit,sans-serif;padding:12px 14px;border:1.6px solid #C9D0E0;border-radius:12px;color:#0F2359;text-transform:uppercase;outline:none}
+.fm input:focus{border-color:#0F2359}
+.fm button{font:700 16px Outfit,sans-serif;background:#D3102A;color:#fff;border:0;border-radius:12px;padding:0 20px;cursor:pointer}
+.hint{font-size:13px;color:#6B7280;padding:0 20px 14px}
+#res{padding:0 20px 20px}
+.badge{display:flex;align-items:center;gap:10px;border-radius:14px;padding:12px 14px;font-weight:700;font-size:16px;margin-bottom:16px}
+.ok{background:#E8F7EE;color:#137A3A;border:1.5px solid #9ED9B4}
+.bad{background:#FDECEE;color:#B0142A;border:1.5px solid #F3A9B4}
+.warn{background:#FFF6E5;color:#93600A;border:1.5px solid #F2CF8A}
+.badge svg{flex:none;width:26px;height:26px}
+.pr{display:flex;gap:16px;align-items:center}
+.pr img{width:110px;height:125px;object-fit:cover;border-radius:14px;border:3px solid #0F2359;background:#EEF1F7;flex:none}
+.pr h2{margin:0;font-size:22px;line-height:1.2;font-weight:800}
+.pr .ds{color:#D3102A;font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.4px;margin-top:4px}
+.tb{margin-top:16px;border:1.5px solid #DDE2EC;border-radius:14px;overflow:hidden}
+.tb div{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:15px;border-top:1px solid #EEF0F5}
+.tb div:first-child{border-top:0}
+.tb span{color:#6B7280}.tb b{text-align:right}
+.ft{font-size:13px;color:#6B7280;margin-top:14px;line-height:1.5}
+.ft a{color:#D3102A;font-weight:600;text-decoration:none}
+.ld{text-align:center;color:#6B7280;padding:10px}
+@media(max-width:420px){.pr img{width:92px;height:106px}.pr h2{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="box">
+<div class="hd"><h1>Staff Identity Verification</h1><p>Check whether a person is an official team member of MY TRAVELMATE</p></div>
+<form class="fm" id="fm"><input id="q" placeholder="e.g. MYT-0001" autocomplete="off" maxlength="12"><button>Verify</button></form>
+<div class="hint">Enter the Employee ID printed on the ID card, or scan the QR code on the back of the card.</div>
+<div id="res"></div>
+</div></div>
+<script>
+const sb=supabase.createClient('https://tflnmzklgnvzmtwwmfpj.supabase.co','sb_publishable_C9ZIJrtRUlA5Ye31L6hi5w_pMzzB4ik',{auth:{persistSession:false}});
+const R=document.getElementById('res'),Q=document.getElementById('q');
+const ic={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>',
+bad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M16 8l-8 8"/></svg>'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const contact='<div class="ft">If you have any doubt, please contact our office directly: WhatsApp <a href="https://wa.me/601137120125" target="_blank">+60 11-3712 0125</a> · <a href="https://mytravelmateofficial.com" target="_top">mytravelmateofficial.com</a></div>';
+function h(){try{parent.postMessage({mtmVerifyH:document.documentElement.scrollHeight},'*')}catch(e){}}
+function now(){return new Date().toLocaleString('en-GB',{timeZone:'Asia/Dhaka',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (BD time)'}
+async function check(code){
+  code=(code||'').trim().toUpperCase();if(!code){R.innerHTML='';h();return}
+  Q.value=code;R.innerHTML='<div class="ld">Checking…</div>';h();
+  const {data,error}=await sb.rpc('yg_verify',{p_code:code});
+  if(error){R.innerHTML='<div class="badge warn">Could not check right now. Please try again in a moment.</div>'+contact;h();return}
+  const p=data&&data[0];
+  if(!p){R.innerHTML='<div class="badge bad">'+ic.bad+'<span>No team member found with ID <u>'+esc(code)+'</u>.</span></div><div class="ft">This ID is not issued by MY TRAVELMATE. Please do not share any documents or payments with this person.</div>'+contact;h();return}
+  const act=p.active;
+  R.innerHTML=(act?'<div class="badge ok">'+ic.ok+'<span>Verified — Active team member of MY TRAVELMATE</span></div>':'<div class="badge bad">'+ic.bad+'<span>This ID is no longer active. This person is not currently working with MY TRAVELMATE.</span></div>')+
+  '<div class="pr"><img src="'+esc(p.photo||'id-none.svg')+'" alt="" onerror="this.style.visibility=\'hidden\'"><div><h2>'+esc(p.name)+'</h2><div class="ds">'+esc(p.designation)+'</div></div></div>'+
+  '<div class="tb"><div><span>Employee ID</span><b>'+esc(p.code)+'</b></div><div><span>Department</span><b>'+esc(p.department||'—')+'</b></div><div><span>Work Mode</span><b>'+(p.work_mode==='office'?'Office':p.work_mode==='remote'?'Remote':'—')+'</b></div><div><span>Status</span><b style="color:'+(act?'#137A3A':'#B0142A')+'">'+(act?'Active':'Inactive')+'</b></div></div>'+
+  '<div class="ft">Checked on '+now()+'.</div>'+contact;
+  R.querySelectorAll('img').forEach(i=>i.addEventListener('load',h));h();
+}
+document.getElementById('fm').addEventListener('submit',e=>{e.preventDefault();check(Q.value)});
+new ResizeObserver(h).observe(document.body);
+check(new URLSearchParams(location.search).get('id'));
+</script>
+</body>
+</html>
