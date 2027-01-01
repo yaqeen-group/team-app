@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our Team · MY TRAVELMATE</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Outfit',system-ui,sans-serif;background:transparent;color:#13245E}
+.wrap{max-width:1040px;margin:0 auto;padding:8px 14px 24px;position:relative}
+.wrap:before{content:'';position:absolute;inset:40px 0 auto 0;height:520px;background:url(id-map.svg) center/contain no-repeat;opacity:.55;z-index:-1}
+.top{text-align:center;margin:6px 0 26px}
+.top .k{display:inline-block;color:#D3102A;font-weight:700;letter-spacing:2px;font-size:13px;text-transform:uppercase}
+.top h2{margin:6px 0 8px;font-size:34px;font-weight:800;color:#0F2359}
+.top h2:after{content:'';display:block;width:64px;height:4px;border-radius:2px;background:#D3102A;margin:10px auto 0}
+.top p{margin:0 auto;max-width:560px;color:#5B6478;font-size:16px;line-height:1.55}
+.gh{display:flex;align-items:center;gap:12px;margin:26px 0 14px;font-weight:700;font-size:15px;letter-spacing:1.5px;text-transform:uppercase;color:#0F2359}
+.gh:before,.gh:after{content:'';flex:1;height:1.5px;background:#DDE2EC}
+.grid{display:grid;gap:22px;justify-content:center}
+.g1{grid-template-columns:repeat(auto-fit,minmax(230px,270px))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(210px,240px))}
+.cd{background:#fff;border-radius:20px;box-shadow:0 8px 26px rgba(15,35,89,.10);overflow:hidden;text-align:center;position:relative;transition:transform .2s,box-shadow .2s}
+.cd:hover{transform:translateY(-4px);box-shadow:0 14px 32px rgba(15,35,89,.16)}
+.cd .bar{height:6px;background:linear-gradient(90deg,#0F2359 0 70%,#D3102A 70%)}
+.ph{margin:18px auto 0;width:74%;aspect-ratio:4/5;border-radius:18px;border:3px solid #0F2359;overflow:hidden;background:linear-gradient(160deg,#EEF1F8,#DCE2EF)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ini{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:800;color:#0F2359;opacity:.85}
+.nm{margin:14px 14px 0;font-size:19px;font-weight:800;line-height:1.25}
+.ds{margin:4px 12px 0;color:#D3102A;font-weight:700;font-size:13.5px;letter-spacing:.6px;text-transform:uppercase}
+.dp{margin:4px 0 0;color:#6B7280;font-size:14px}
+.vf{display:inline-flex;align-items:center;gap:6px;margin:12px 0 18px;padding:6px 12px;border-radius:999px;background:#E8F7EE;color:#137A3A;font-weight:600;font-size:13px;text-decoration:none;border:1px solid #BFE6CD}
+.vf:hover{background:#D7F1E0}
+.vf svg{width:15px;height:15px}
+.bt{margin:34px auto 0;max-width:760px;background:#0F2359;color:#fff;border-radius:20px;padding:22px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;position:relative;overflow:hidden}
+.bt:after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:#D3102A}
+.bt h3{margin:0 0 4px;font-size:19px}.bt p{margin:0;font-size:14px;opacity:.85}
+.bt form{display:flex;gap:8px;flex:1;min-width:250px;max-width:360px}
+.bt input{flex:1;min-width:0;font:600 15px Outfit,sans-serif;padding:11px 12px;border-radius:10px;border:0;text-transform:uppercase;outline:none}
+.bt button,.wa{font:700 15px Outfit,sans-serif;background:#D3102A;color:#fff;border:0;border-radius:10px;padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.ct{text-align:center;margin-top:18px;color:#5B6478;font-size:14.5px}
+.ct a{color:#137A3A;font-weight:700;text-decoration:none}
+.ld{text-align:center;color:#6B7280;padding:30px}
+@media(max-width:560px){.top h2{font-size:27px}.g1,.g2{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.nm{font-size:15.5px}.ds{font-size:11.5px}.dp{font-size:12.5px}.vf{font-size:11.5px;padding:5px 9px}.ph{width:80%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><span class="k">Our Team</span><h2>The People Behind MY TRAVELMATE</h2><p>A dedicated team working together to make your study, travel and visa journey smooth, honest and stress-free.</p></div>
+<div id="list"><div class="ld">Loading…</div></div>
+<div class="bt"><div><h3>Verify a team member</h3><p>Enter the Employee ID from their ID card to confirm they work with us.</p></div>
+<form id="vf"><input id="vq" placeholder="MYT-0000" maxlength="12"><button>Verify</button></form></div>
+<div class="ct">Want to talk to our team? <a href="https://wa.me/601137120125" target="_blank">WhatsApp +60 11-3712 0125</a></div>
+</div>
+<script>
+const SITE='https://mytravelmateofficial.com';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function h(){try{parent.postMessage({mtmTeamH:document.documentElement.scrollHeight},'*')}catch(e){}}
+function card(p){const ini=(p.name||'?').replace(/^Md\.?\s*/i,'').trim()[0];
+ return '<div class="cd"><div class="bar"></div><div class="ph">'+(p.photo?'<img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="ini">'+esc(ini)+'</div>')+'</div>'+
+ '<div class="nm">'+esc(p.name)+'</div><div class="ds">'+esc(p.designation)+'</div><div class="dp">'+esc(p.department||'')+'</div>'+
+ '<a class="vf" target="_top" href="'+SITE+'/verify/?id='+encodeURIComponent(p.code)+'">'+chk+'Verified · '+esc(p.code)+'</a></div>'}
+function render(rows){
+ const L=rows.filter(r=>r.rank<=2),T=rows.filter(r=>r.rank>2);
+ document.getElementById('list').innerHTML=(L.length?'<div class="gh">Leadership</div><div class="grid g1">'+L.map(card).join('')+'</div>':'')+(T.length?'<div class="gh">Team Members</div><div class="grid g2">'+T.map(card).join('')+'</div>':'');
+ document.querySelectorAll('img').forEach(i=>i.addEventListener('load',h));h()}
+document.getElementById('vf').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('vq').value.trim();if(v)top.location.href=SITE+'/verify/?id='+encodeURIComponent(v.toUpperCase())});
+new ResizeObserver(h).observe(document.body);
+(async()=>{
+ if(new URLSearchParams(location.search).get('mock')){render([
+  {code:'MYT-0001',name:'Emran Hossain',designation:'Managing Director',department:'Management',photo:'id-MYT-0001.jpg',rank:1},
+  {code:'MYT-0003',name:'Md. Habibullah Hasan',designation:'Chief Operating Officer',department:'Management',photo:'id-MYT-0003.jpg',rank:2},
+  {code:'MYT-0002',name:'Fahimul Islam Bhuiyan',designation:'Operations In-Charge',department:'Operations',photo:'id-MYT-0002.jpg',rank:3},
+  {code:'MYT-0004',name:'Md. Reduan Hossain',designation:'Sales Executive',department:'Sales',photo:'id-MYT-0004.jpg',rank:4},
+  {code:'MYT-0005',name:'Gulnaz Ishfan Adiba',designation:'Marketing Executive',department:'Marketing',photo:'id-MYT-0005.svg',rank:5}]);return}
+ const sb=supabase.createClient('https://tflnmzklgnvzmtwwmfpj.supabase.co','sb_publishable_C9ZIJrtRUlA5Ye31L6hi5w_pMzzB4ik',{auth:{persistSession:false}});
+ const {data,error}=await sb.rpc('yg_team');
+ if(error||!data){document.getElementById('list').innerHTML='<div class="ld">Could not load the team right now.</div>';h();return}
+ render(data)})();
+</script>
+</body>
+</html>
