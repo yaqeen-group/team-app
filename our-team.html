@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:'Outfit',system-ui,sans-serif;background:transparent;color:#13245E}
 .wrap{max-width:1040px;margin:0 auto;padding:8px 14px 24px;position:relative}
-.wrap:before{content:'';position:absolute;inset:40px 0 auto 0;height:520px;background:url(id-map.svg) center/contain no-repeat;opacity:.55;z-index:-1}
+.wrap:before{content:'';position:absolute;inset:420px 0 auto 0;height:520px;background:url(id-map.svg) center/contain no-repeat;opacity:.55;z-index:-1}
 .top{text-align:center;margin:6px 0 26px}
 .top .k{display:inline-block;color:#D3102A;font-weight:700;letter-spacing:2px;font-size:13px;text-transform:uppercase}
 .top h2{margin:6px 0 8px;font-size:34px;font-weight:800;color:#0F2359}
@@ -43,11 +43,53 @@ body{margin:0;font-family:'Outfit',system-ui,sans-serif;background:transparent;c
 .ct a{color:#137A3A;font-weight:700;text-decoration:none}
 .ld{text-align:center;color:#6B7280;padding:30px}
 @media(max-width:560px){.top h2{font-size:27px}.g1,.g2{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.nm{font-size:15.5px}.ds{font-size:11.5px}.dp{font-size:12.5px}.vf{font-size:11.5px;padding:5px 9px}.ph{width:80%}}
+
+.hero{position:relative;overflow:hidden;border-radius:26px;background:radial-gradient(120% 90% at 20% 0%,#1E3A8A 0,#0F2359 55%,#0A1A45 100%);color:#fff;text-align:center;padding:34px 18px 96px;margin:4px 0 8px;perspective:900px}
+.hero .mp{position:absolute;inset:-10% -20%;background:url(id-map.svg) center/70% auto repeat-x;filter:brightness(4);opacity:.08;animation:mpan 60s linear infinite}
+@keyframes mpan{from{background-position:0 50%}to{background-position:-1400px 50%}}
+.hero .gl{position:absolute;border-radius:50%;filter:blur(40px);opacity:.35;animation:fl 12s ease-in-out infinite alternate}
+.hero .g1{width:260px;height:260px;background:#D3102A;left:-60px;top:-80px}
+.hero .g2{width:300px;height:300px;background:#3B82F6;right:-80px;bottom:-60px;animation-delay:-6s}
+@keyframes fl{to{transform:translate(40px,30px) scale(1.15)}}
+.hero .fp{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .fp path{fill:none;stroke:rgba(255,255,255,.35);stroke-width:1.6;stroke-dasharray:6 7;animation:dash 30s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-600}}
+.hero .pl{position:absolute;left:0;top:0;width:30px;height:30px;offset-path:path('M-40 230 C 220 60, 520 260, 760 110 S 1150 40, 1300 150');offset-rotate:auto;animation:fly 14s linear infinite}
+.hero .pl svg{width:30px;height:30px;transform:rotate(90deg)}
+@keyframes fly{from{offset-distance:0%}to{offset-distance:100%}}
+.hero .in{position:relative;z-index:2}
+.lw{display:inline-block;background:#fff;border-radius:16px;padding:8px 14px;box-shadow:0 14px 34px rgba(0,0,0,.35);position:relative;overflow:hidden;transform-style:preserve-3d;animation:lw3d 1.3s cubic-bezier(.2,.9,.25,1.15) both,lwTilt 9s ease-in-out 4s infinite}
+.lw img{display:block;height:54px;clip-path:inset(0 0 0 0);animation:lwWrite 1.6s cubic-bezier(.45,.05,.35,1) .9s both,lwRewrite 9s ease-in-out 4s infinite}
+.lw::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%);transform:translateX(-120%);animation:lwShine 9s ease-in-out 3s infinite;pointer-events:none}
+@keyframes lw3d{0%{opacity:0;transform:rotateY(-95deg) rotateX(18deg) scale(.55)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes lwWrite{0%{clip-path:inset(0 72% 0 0)}100%{clip-path:inset(0 0 0 0)}}
+@keyframes lwRewrite{0%,80%{clip-path:inset(0 0 0 0)}86%{clip-path:inset(0 72% 0 0)}100%{clip-path:inset(0 0 0 0)}}
+@keyframes lwTilt{0%,80%{transform:none}86%{transform:rotateY(14deg) rotateX(-6deg) scale(1.04)}93%{transform:rotateY(-8deg) scale(1.02)}100%{transform:none}}
+@keyframes lwShine{0%,70%{transform:translateX(-120%)}80%,100%{transform:translateX(120%)}}
+.hero .k{display:inline-block;margin-top:18px;color:#FF8A9A;font-weight:700;letter-spacing:3px;font-size:13px;text-transform:uppercase;animation:up .8s .6s both}
+.hero h2{margin:6px 0 8px;font-size:36px;font-weight:800;color:#fff;animation:up .8s .8s both}
+.hero h2 span{color:#FF5A70}
+.hero p{margin:0 auto;max-width:580px;color:#C9D3EE;font-size:16px;line-height:1.55;animation:up .8s 1s both}
+.hero .st{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px;animation:up .8s 1.2s both}
+.hero .st div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 14px;font-size:13.5px;color:#E3E9F8}
+.hero .st b{color:#fff}
+.hero .wv{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:70px;z-index:3}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.cd{animation:up .7s both}
+@media (prefers-reduced-motion:reduce){.hero *,.lw,.lw img,.lw::after,.cd{animation:none!important}}
+@media(max-width:560px){.hero{padding:26px 14px 80px;border-radius:20px}.hero h2{font-size:25px}.lw img{height:42px}.hero p{font-size:14.5px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<div class="top"><span class="k">Our Team</span><h2>The People Behind MY TRAVELMATE</h2><p>A dedicated team working together to make your study, travel and visa journey smooth, honest and stress-free.</p></div>
+<div class="hero"><div class="mp"></div><div class="gl g1"></div><div class="gl g2"></div>
+<svg class="fp" viewBox="0 0 1200 360" preserveAspectRatio="none"><path d="M-40 230 C 220 60, 520 260, 760 110 S 1150 40, 1300 150"/></svg>
+<div class="pl"><svg viewBox="0 0 24 24" fill="#fff"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
+<div class="in"><div class="lw"><img src="mtm-logo.png" alt="MY TRAVELMATE"></div><br>
+<span class="k">Our Team</span><h2>The People Behind <span>MY TRAVELMATE</span></h2>
+<p>A dedicated team working together to make your study, travel and visa journey smooth, honest and stress-free.</p>
+<div class="st"><div><svg viewBox="0 0 24 24" width="13" height="13" fill="#FF5A70" style="vertical-align:-2px;margin-right:4px"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><b>Bangladesh</b> Office</div><div><svg viewBox="0 0 24 24" width="13" height="13" fill="#FF5A70" style="vertical-align:-2px;margin-right:4px"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><b>Malaysia</b> Office</div><div>✓ <b>Verified</b> Team</div></div></div>
+<svg class="wv" viewBox="0 0 1200 70" preserveAspectRatio="none"><path d="M0 40 C 300 0, 700 75, 1200 18 V70 H0Z" fill="#D3102A"/><path d="M0 50 C 300 12, 700 85, 1200 30 V70 H0Z" fill="#fff"/></svg></div>
 <div id="list"><div class="ld">Loading…</div></div>
 <div class="bt"><div><h3>Verify a team member</h3><p>Enter the Employee ID from their ID card to confirm they work with us.</p></div>
 <form id="vf"><input id="vq" placeholder="MYT-0000" maxlength="12"><button>Verify</button></form></div>
@@ -58,8 +100,8 @@ const SITE='https://mytravelmateofficial.com';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const chk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function h(){try{parent.postMessage({mtmTeamH:document.documentElement.scrollHeight},'*')}catch(e){}}
-function card(p){const ini=(p.name||'?').replace(/^Md\.?\s*/i,'').trim()[0];
- return '<div class="cd"><div class="bar"></div><div class="ph">'+(p.photo?'<img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="ini">'+esc(ini)+'</div>')+'</div>'+
+let ci=0;function card(p){const dl=(ci++)*0.12+1.2;const ini=(p.name||'?').replace(/^Md\.?\s*/i,'').trim()[0];
+ return '<div class="cd" style="animation-delay:'+dl+'s"><div class="bar"></div><div class="ph">'+(p.photo?'<img src="'+esc(p.photo)+'" alt="'+esc(p.name)+'" loading="lazy">':'<div class="ini">'+esc(ini)+'</div>')+'</div>'+
  '<div class="nm">'+esc(p.name)+'</div><div class="ds">'+esc(p.designation)+'</div><div class="dp">'+esc(p.department||'')+'</div>'+
  '<a class="vf" target="_top" href="'+SITE+'/verify/?id='+encodeURIComponent(p.code)+'">'+chk+'Verified · '+esc(p.code)+'</a></div>'}
 function render(rows){
