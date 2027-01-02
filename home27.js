@@ -49,6 +49,18 @@ html:not(#_h7),html:not(#_h7) body{background:#F4F6FA!important}
 @keyframes h7fly{from{offset-distance:0%}to{offset-distance:100%}}
 @media (prefers-reduced-motion:reduce){.h7hd>.h7fxm,.h7fxp img,.h7fxp svg.pth path{animation:none}.h7fxp img{display:none}}
 .h7top{display:flex;align-items:center;gap:10px}
+.h7dcx{margin:12px 0 0;background:#fff;border-radius:18px;padding:14px;box-shadow:0 4px 14px rgba(15,23,42,.06);border:1px solid #E8ECF3;display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.h7dcx .dh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14.5px}.h7dcx .dh em{font-style:normal;font-size:12px;color:#2563EB;font-weight:600}
+.h7dcx .me{display:flex;align-items:center;gap:14px;margin-top:10px}
+.h7dcx .rg{width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.h7dcx .rg span{width:62px;height:62px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:22px;line-height:1}
+.h7dcx .rg small{font-size:10px;color:#64748B;font-weight:600;margin-top:2px}
+.h7dcx .mt b{font-size:14px}.h7dcx .mt p{font-size:12.5px;color:#64748B;margin-top:2px}.h7dcx .tg{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+.h7dcx .tm{display:flex;gap:6px;margin-top:12px;padding-top:12px;border-top:1px dashed #E2E8F0;overflow-x:auto}
+.h7dcx .tm div{flex:1;min-width:64px;text-align:center;font-size:11.5px;color:#334155;font-weight:600}
+.h7dcx .tm .av{width:40px;height:40px;border-radius:50%;margin:0 auto 4px;overflow:hidden;border:2.5px solid;display:flex;align-items:center;justify-content:center}
+.h7dcx .tm .av>*{width:100%!important;height:100%!important}
+.h7dcx .tm b{display:block;font-size:14px}
 .h7top img{width:38px;height:38px;border-radius:11px;background:#fff;padding:3px}
 .h7bn b{display:block;font-size:15px;font-weight:700}.h7bn small{font-size:10.5px;opacity:.7;letter-spacing:1px}
 .h7r{margin-left:auto;display:flex;gap:8px;align-items:center}
@@ -141,6 +153,7 @@ async function build() {
     + '<button class="h7st s2" id="h7s2"><small>সময় পার হয়েছে</small><b id="h7v2">–</b><span>' + SV.clock + '</span></button>'
     + '<button class="h7st s3" id="h7s3"><small>আজকের রিপোর্ট</small><b id="h7v3">–</b><span>' + SV.doc + '</span></button>'
     + '<button class="h7st s4" id="h7s4"><small>আজকের হাজিরা</small><b id="h7v4">–</b><span>' + SV.user + '</span></button></div>'
+    + '<div id="h7dc"></div>'
     + '<div class="h7alerts" id="h7al"></div>'
     + '<button class="h7card h7tb" id="h7tb"><div class="h7tbi">📢</div><div style="flex:1;min-width:0"><div class="tt"><b>MY TRAVELMATE Team Board</b><span class="h7nw" id="h7tbn" hidden></span></div><small id="h7tbl">লোড হচ্ছে…</small></div><span class="h7rd">পড়ুন</span></button>'
     + '<div class="h7sec"><b>Quick Access</b><button id="h7all">সব দেখুন</button></div>'
@@ -182,6 +195,7 @@ async function build() {
   on('h7mr', () => { const b = document.getElementById('glhis'); if (b) b.click(); else if (all && typeof viewTargetsTeam === 'function') viewTargetsTeam(); else viewTargets(); });
   rescue();
   fill().catch(e => console.warn('h7 fill', e));
+  discCard().catch(e => console.warn('h7 disc', e));
   setTimeout(approvalBadge, 900);
   if (/[?&]gap=1/.test(location.search) && !window._h7gap) { window._h7gap = 1; setTimeout(approvalSheet, 1200); }
 }
@@ -194,6 +208,40 @@ function rescue() {
     const gl = document.getElementById('hgl'), gs = document.getElementById('h7gl'); if (gl && gs && gl.parentElement !== gs) gs.appendChild(gl);
     ['hsc', 'hmr', 'pushban'].forEach(id => { const e = document.getElementById(id); if (e && e.parentElement !== al) al.appendChild(e); });
   }, n < 20 ? 600 : 600);
+}
+
+
+/* 🛡️ discipline points card: members see their own, management sees everyone */
+async function discCard() {
+  const box = document.getElementById('h7dc'); if (!box) return;
+  const p = state.profile, all = boss(), today = todayDhaka(), m = today.slice(0, 8) + '01';
+  const BNn = n => String(n).replace(/-/g, '−').replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  const col = v => v >= 80 ? ['#16A34A', '#15803D', '#DCFCE7', '✅ ভালো অবস্থায় আছেন'] : v >= 60 ? ['#F59E0B', '#B45309', '#FEF3C7', '⚠️ সতর্ক থাকুন'] : ['#DC2626', '#B91C1C', '#FEE2E2', '🔴 পয়েন্ট অনেক কম'];
+  let q = sb.from('yg_discipline').select('user_id,points,day').eq('month', m).eq('waived', false);
+  if (!all) q = q.eq('user_id', p.id);
+  const { data } = await q;
+  const rows = data || [];
+  const sum = (uid, f) => rows.filter(r => r.user_id === uid && (!f || f(r))).reduce((a, r) => a + r.points, 0);
+  const mine = 100 + sum(p.id), todayP = sum(p.id, r => r.day === today), monP = sum(p.id);
+  let team = [];
+  if (all) {
+    await loadPeople();
+    team = Object.values(ui.people).filter(x => x.status === 'active' && !x.observer).map(x => ({ x, v: 100 + sum(x.id) })).sort((a, b) => b.v - a.v);
+  }
+  const showMe = team.length ? team.some(t => t.x.id === p.id) : true;
+  let h = '<button class="h7dcx" id="h7dcb"><div class="dh"><span>🛡️ শৃঙ্খলা পয়েন্ট — ' + BNM[new Date().getMonth()] + '</span><em>বিস্তারিত ›</em></div>';
+  if (showMe) {
+    const c = col(mine), pct = Math.max(0, Math.min(100, mine));
+    h += '<div class="me"><div class="rg" style="background:conic-gradient(' + c[0] + ' ' + pct + '%,#E2E8F0 0)"><span style="color:' + c[1] + '">' + BNn(mine) + '<small>/১০০</small></span></div>'
+      + '<div class="mt"><b>আপনার পয়েন্ট</b><p>' + (todayP ? 'আজ ' + BNn(todayP) : 'আজ কোনো পয়েন্ট কাটা হয়নি') + ' · এই মাসে মোট ' + (monP ? BNn(monP) : '০') + '</p><span class="tg" style="background:' + c[2] + ';color:' + c[1] + '">' + c[3] + '</span></div></div>';
+  }
+  if (team.length) {
+    h += '<div class="tm"' + (showMe ? '' : ' style="border-top:0;margin-top:6px;padding-top:4px"') + '>' + team.map(t => { const c = col(t.v); return '<div><div class="av" style="border-color:' + c[0] + '">' + avatar(t.x.full_name, t.x.id, 40) + '</div>' + esc(String(t.x.full_name || '').replace(/^Md\.?\s*/i, '').split(' ')[0]) + '<b style="color:' + c[1] + '">' + BNn(t.v) + '</b></div>'; }).join('') + '</div>';
+  }
+  h += '</button>';
+  if (!document.body.contains(box)) return;
+  box.innerHTML = h;
+  document.getElementById('h7dcb').onclick = () => { if (all && typeof viewDisciplineTeam === 'function') viewDisciplineTeam(m); else if (typeof viewDiscipline === 'function') viewDiscipline(p.id, m); };
 }
 
 async function fill() {
