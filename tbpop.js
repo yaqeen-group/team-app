@@ -73,8 +73,9 @@
       try { await sb.rpc('mark_read', { conv: TB }); } catch (e) {}
       try { await refreshUnread(); } catch (e) {}
     };
-    ok.onclick = done;
-    w.querySelector('.x').onclick = done;
+    /* delegated: the translator may re-render the buttons, which drops direct handlers */
+    let fired = false;
+    w.addEventListener('click', e => { if (fired) return; if (e.target.closest('.ok') || e.target.closest('.x')) { fired = true; done(); } });
   }
 
   const _vh = viewHome;
