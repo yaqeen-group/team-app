@@ -90,7 +90,7 @@ async function decorate(taskId) {
   const box = document.getElementById('ckbox'); if (!box || box.dataset.pc) return; box.dataset.pc = '1';
   if (!pcCache || pcCache.task !== taskId) {
     const { data: t } = await sb.from('tasks').select('id,title,assigned_to').eq('id', taskId).single();
-    if (!t || !/ফেসবুক পোস্ট|শিফা/.test(t.title)) { pcCache = { task: taskId, skip: true, info: !!(t && /তথ্যভিত্তিক/.test(t.title)) }; }
+    if (!t || !/ফেসবুক পোস্ট|শিফা/.test(t.title)) { pcCache = { task: taskId, skip: true, info: !!(t && /তথ্যভিত্তিক/.test(t.title)), title: t ? t.title : '' }; }
     else {
     const { data: items } = await sb.from('yg_task_items').select('id,label,need_link,done,pos').eq('task_id', taskId).order('pos');
     const ids = (items || []).map(i => i.id);
@@ -100,6 +100,17 @@ async function decorate(taskId) {
     }
   }
   if (pcCache.skip && pcCache.info && document.body.contains(box) && !box.querySelector('.pc-infonote')) box.insertAdjacentHTML('afterbegin', '<div class="pc-infonote" style="background:#FEF9C3;border:1px solid #FDE047;color:#713F12;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;margin-bottom:10px">⚠️ <b>সতর্কতা:</b> এই পোস্টগুলোতে অ্যাপের AI চেক লাগবে না। তবে যেখানে ব্যানার বানাচ্ছেন (ChatGPT/Gemini ইত্যাদি), সেখান থেকেই ব্যানারটার ১০-এর মধ্যে রেটিং নিন — <b>৭ বা তার বেশি</b> হলে তবেই পোস্ট করুন। একই লিংক দুইবার দেওয়া যাবে না; ম্যানেজমেন্ট যেকোনো সময় র‍্যান্ডম চেক করবেন।</div>');
+  if (pcCache.skip && /পোস্ট/.test(pcCache.title || '') && document.body.contains(box)) {
+    /* topic copy for post tasks without the AI check (Halal Safaar, MY TRAVELMATE, Shifa, group posts) */
+    if (!pcCache.items) { const { data: its } = await sb.from('yg_task_items').select('id,label,done,pos').eq('task_id', taskId).order('pos'); pcCache.items = its || []; }
+    css();
+    pcCache.items.filter(isPostItem).forEach(i => {
+      const b = box.querySelector('[data-ck="' + i.id + '"]'); if (!b || (b.nextElementSibling && b.nextElementSibling.classList.contains('pc-row'))) return;
+      if (!pureTopic(i.label)) return;
+      b.insertAdjacentHTML('afterend', '<div class="pc-row"><button data-tc="' + i.id + '" style="background:#fff;color:#0B2A6F;border-color:#CBD5E1">📋 টপিক কপি</button></div>');
+    });
+    box.querySelectorAll('[data-tc]').forEach(btn => btn.onclick = e => { e.stopPropagation(); const it = pcCache.items.find(x => x.id === btn.dataset.tc); if (it) copyTxt(pureTopic(it.label)); });
+  }
   if (pcCache.skip || !document.body.contains(box)) return;
   css();
   const mine = pcCache.t.assigned_to === state.profile.id;

@@ -39,7 +39,7 @@ window.ygCkAfter = async function (taskId, t, items, box, can) {
   sorted0.forEach((it, k) => { const sl = slots.find(x => k + 1 >= x.pos_from && k + 1 <= x.pos_to); if (!sl || it.done || Date.now() >= Date.parse(sl.open_at)) return; const el = box && box.querySelector('[data-ck="' + it.id + '"]'); if (!el) return; el.classList.add('pmlock'); const bx = el.querySelector('.ck-b'); if (bx) bx.textContent = '⏰'; });
   if (pk !== 'page') {
     const now = Date.now();
-    let h = '<div class="pm" id="pmbox"><h4>⏰ সময়সূচি — সারাদিনে ভাগ করে</h4><div class="mut" style="font-size:11.5px;line-height:1.5">একবারে সব করলে ফেসবুক আইডি লক হয়। প্রতিটা অংশ নির্দিষ্ট সময়ে খুলবে; শেষ সময়ের পর ৩০ মিনিট সুযোগ, তারপর শেষ না করা পর্যন্ত প্রতি ১০ মিনিটে −১ পয়েন্ট।' + (pk === 'group' ? ' পরপর দুইটা গ্রুপ পোস্টের মাঝে কমপক্ষে ৩ মিনিট বিরতি লাগবে।' : '') + '</div>';
+    let h = '<div class="pm" id="pmbox"><h4>⏰ সময়সূচি — সারাদিনে ভাগ করে</h4><div class="mut" style="font-size:11.5px;line-height:1.5">একবারে সব করলে ফেসবুক আইডি লক হয়। প্রতিটা অংশ নির্দিষ্ট সময়ে খুলবে; শেষ সময়ের পর ৩০ মিনিট সুযোগ, তারপর শেষ না করা পর্যন্ত প্রতি ১০ মিনিটে −১ পয়েন্ট।' + '' + '</div>';
     slots.forEach(sl => {
       const part = sorted0.slice(sl.pos_from - 1, sl.pos_to), done = part.every(x => x.done), o = Date.parse(sl.open_at), d = Date.parse(sl.due_at);
       const cls = done ? 'pm-ok' : now < o ? 'pm-lock' : now > d + 30 * 60000 ? 'pm-no' : 'pm-wait';
@@ -71,7 +71,7 @@ window.ygCkAfter = async function (taskId, t, items, box, can) {
   const { data: rec } = pIds.length ? await sb.from('yg_task_items').select('done_at').in('task_id', pIds).eq('done', true).gte('done_at', hrAgo) : { data: [] };
   const inHr = (rec || []).length, doneN = items.filter(x => x.done).length;
   const br = (ui.people && ui.people[tm.assigned_to]) || {};
-  let h = '<div class="pm" id="pmbox"><h4>✉️ পেজে মেসেজ — সারাদিনে নিজের সুবিধামতো</h4><div class="mut" style="font-size:11.5px;line-height:1.55">সকাল ৮টা থেকে রাত ১১টার মধ্যে যখন খুশি পাঠান। ফেসবুক আইডি নিরাপদ রাখতে <b>ঘণ্টায় সর্বোচ্চ ১২টা পেজ</b>, আর দুইটা পেজের মাঝে কমপক্ষে ২ মিনিট। প্রতি ১০টা পেজের মেসেজ ও পোস্টার আগে অনুমোদন নিতে হবে (চাইলে সকালেই সব জমা দিন)। রাত ১১টার পরেও যতটা পেজ বাকি থাকবে, প্রতিটায় −১।</div>'
+  let h = '<div class="pm" id="pmbox"><h4>✉️ পেজে মেসেজ — সারাদিনে নিজের সুবিধামতো</h4><div class="mut" style="font-size:11.5px;line-height:1.55">সকাল ৮টা থেকে রাত ১১টার মধ্যে যখন খুশি পাঠান। ফেসবুক আইডি নিরাপদ রাখতে <b>ঘণ্টায় সর্বোচ্চ ১২টা পেজ</b>। প্রতি ১০টা পেজের মেসেজ ও পোস্টার আগে অনুমোদন নিতে হবে (চাইলে সকালেই সব জমা দিন)। রাত ১১টার পরেও যে ১০টা পেজের অংশ (ব্যাচ) বাকি থাকবে, প্রতি ব্যাচে −৫ (১০টার জন্য −১০ নয়)।</div>'
     + '<div class="pm-b ' + (pause ? 'pm-no' : 'pm-ok') + '" style="background-color:#fff;border:1px solid #e2e8f0">' + (pause ? '⏸️ ফেসবুক সতর্কতার কারণে আজ থামানো হয়েছে — বাকি পেজের জন্য পয়েন্ট কাটবে না' : '📊 আজ পাঠানো: <b>' + bn(doneN) + '/' + bn(items.length) + '</b> · গত ১ ঘণ্টায়: <b>' + bn(inHr) + '/১২</b>' + (inHr >= 12 ? ' — একটু বিরতি দিন' : '')) + '</div>';
   for (let b = 0; b < nb; b++) {
     const at = new Date(), open = true;
