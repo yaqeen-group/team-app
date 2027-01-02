@@ -37,6 +37,17 @@ html:not(#_h7),html:not(#_h7) body{background:#F4F6FA!important}
 #h7{font-family:Inter,'Noto Sans Bengali',system-ui,sans-serif;color:#0F172A;padding-bottom:90px}
 #h7 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .h7hd{background:linear-gradient(160deg,#0B2A6F 0%,#123E8F 100%);color:#fff;padding:16px 18px 62px;border-radius:0 0 26px 26px}
+.h7hd{position:relative;overflow:hidden}
+.h7hd>*{position:relative;z-index:2}
+.h7hd>.h7fxm{position:absolute;z-index:0;inset:-10% -30%;background:url(id-map.svg) center/120% auto repeat-x;filter:brightness(4);opacity:.12;animation:h7pan 70s linear infinite;pointer-events:none}
+@keyframes h7pan{from{background-position:0 45%}to{background-position:-900px 45%}}
+.h7hd>.h7fxp{position:absolute;z-index:1;inset:0;pointer-events:none}
+.h7fxp svg.pth{position:absolute;inset:0;width:100%;height:100%}
+.h7fxp svg.pth path{fill:none;stroke:rgba(255,255,255,.26);stroke-width:1.3;stroke-dasharray:5 7;animation:h7dash 30s linear infinite}
+@keyframes h7dash{to{stroke-dashoffset:-600}}
+.h7fxp img{position:absolute;left:0;top:0;width:78px;height:auto;offset-path:path('M-90 150 C 120 60, 260 150, 420 70 S 700 30, 860 80');offset-rotate:auto;animation:h7fly 18s linear infinite;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}
+@keyframes h7fly{from{offset-distance:0%}to{offset-distance:100%}}
+@media (prefers-reduced-motion:reduce){.h7hd>.h7fxm,.h7fxp img,.h7fxp svg.pth path{animation:none}.h7fxp img{display:none}}
 .h7top{display:flex;align-items:center;gap:10px}
 .h7top img{width:38px;height:38px;border-radius:11px;background:#fff;padding:3px}
 .h7bn b{display:block;font-size:15px;font-weight:700}.h7bn small{font-size:10.5px;opacity:.7;letter-spacing:1px}
@@ -121,7 +132,7 @@ async function build() {
   const p = state.profile, all = boss(), today = todayDhaka(), dt = new Date(today + 'T00:00:00');
   const desig = p.designation || (all ? 'Admin' : '');
   view.insertAdjacentHTML('afterbegin', '<div id="h7">'
-    + '<div class="h7hd"><div class="h7top"><img src="icon-192.png" alt=""><div class="h7bn"><b>Yaqeen Group</b><small>TEAM WORKSPACE</small></div>'
+    + '<div class="h7hd"><div class="h7fxm"></div><div class="h7fxp"><svg class="pth" viewBox="0 0 800 200" preserveAspectRatio="none"><path d="M-90 150 C 120 60, 260 150, 420 70 S 700 30, 860 80"/></svg><img src="mtm-plane.png" alt=""></div><div class="h7top"><img src="icon-192.png" alt=""><div class="h7bn"><b>Yaqeen Group</b><small>TEAM WORKSPACE</small></div>'
     + '<div class="h7r"><button class="h7bell" id="h7bell">' + SV.bell + '<i id="h7nb" hidden></i></button><button class="h7av" id="h7av">' + avatar(p.full_name, p.id, 34) + '</button></div></div>'
     + '<div class="h7hi"><p>আসসালামু আলাইকুম,</p><h1>' + esc(p.full_name) + '</h1><div class="ds">' + BND[dt.getDay()] + ', ' + BN(dt.getDate()) + ' ' + BNM[dt.getMonth()] + ' ' + BN(dt.getFullYear()).replace(/,/g, '') + (desig ? ' · ' + esc(desig) : '') + '</div></div></div>'
     + '<div class="h7w">'

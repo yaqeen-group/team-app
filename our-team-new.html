@@ -54,8 +54,8 @@ body{margin:0;font-family:'Outfit',system-ui,sans-serif;background:transparent;c
 .hero .fp{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hero .fp path{fill:none;stroke:rgba(255,255,255,.35);stroke-width:1.6;stroke-dasharray:6 7;animation:dash 30s linear infinite}
 @keyframes dash{to{stroke-dashoffset:-600}}
-.hero .pl{position:absolute;left:0;top:0;width:30px;height:30px;offset-path:path('M-40 230 C 220 60, 520 260, 760 110 S 1150 40, 1300 150');offset-rotate:auto;animation:fly 14s linear infinite}
-.hero .pl svg{width:30px;height:30px;transform:rotate(90deg)}
+.hero .pl{position:absolute;left:0;top:0;width:120px;height:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));offset-path:path('M-160 230 C 220 60, 520 260, 760 110 S 1150 40, 1400 150');offset-rotate:auto;animation:fly 14s linear infinite}
+.hero .pl img{width:120px;display:block}
 @keyframes fly{from{offset-distance:0%}to{offset-distance:100%}}
 .hero .in{position:relative;z-index:2}
 .lw{display:inline-block;background:#fff;border-radius:16px;padding:8px 14px;box-shadow:0 14px 34px rgba(0,0,0,.35);position:relative;overflow:hidden;transform-style:preserve-3d;animation:lw3d 1.3s cubic-bezier(.2,.9,.25,1.15) both,lwTilt 9s ease-in-out 4s infinite}
@@ -84,7 +84,7 @@ body{margin:0;font-family:'Outfit',system-ui,sans-serif;background:transparent;c
 <div class="wrap">
 <div class="hero"><div class="mp"></div><div class="gl g1"></div><div class="gl g2"></div>
 <svg class="fp" viewBox="0 0 1200 360" preserveAspectRatio="none"><path d="M-40 230 C 220 60, 520 260, 760 110 S 1150 40, 1300 150"/></svg>
-<div class="pl"><svg viewBox="0 0 24 24" fill="#fff"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
+<div class="pl"><img src="mtm-plane.png" alt=""></div>
 <div class="in"><div class="lw"><img src="mtm-logo.png" alt="MY TRAVELMATE"></div><br>
 <span class="k">Our Team</span><h2>The People Behind <span>MY TRAVELMATE</span></h2>
 <p>A dedicated team working together to make your study, travel and visa journey smooth, honest and stress-free.</p>
